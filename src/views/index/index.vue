@@ -2,7 +2,7 @@
 import { ref, onMounted } from 'vue'
 import { queryAll } from '@/api/index.js'
 
-const messages = ref([])
+const history = ref([])
 const seedMessage = ref('')
 const currentUser = ref({
   id: 1,
@@ -22,7 +22,7 @@ async function search() {
   try {
     const result = await queryAll();
     if (result.code === 200) {
-      messages.value = result.data;
+      history.value = result.data;
     } else {
       console.error('获取消息失败:', result.message);
     }
@@ -65,7 +65,8 @@ function insertLink(){
 
   <!-- 中间聊天区域（唯一可滚动区域） -->
   <div class="chat-messages">
-    <div v-for="(msg, index) in messages" :key="index">
+    {{ history }}
+    <div v-for="(msg, index) in history" :key="index">
       <div class="message-wrapper" :class="{ 'own-message': msg.senderId === currentUser.id }">
         <div class="avatar">
           <img :src="msg.avatar">
