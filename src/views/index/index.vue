@@ -1,86 +1,107 @@
 <script setup>
-import { ref } from 'vue'
-//import { queryAll } from '@/api/index.js'
+import { ref, onMounted } from 'vue'
+import { queryAll } from '@/api/index.js'
 
-const messages = ref([
-  {
-    id: 1,
-    avatar: 'https://picsum.photos/id/1/40/40',
-    nickname: '用户1',
-    content: '你好',
-    sendTime: '10:00'
-  },
-  {
-    id: 2,
-    avatar: 'https://picsum.photos/id/2/40/40',
-    nickname: '用户2',
-    content: '你好',
-    sendTime: '10:00'
+const messages = ref([])
+const seedMessage = ref('')
+const currentUser = ref({
+  id: 1,
+  useename: 'zhangsan',
+  password: 123456,
+  avatar: 'https://web-framework.oss-cn-hangzhou.aliyuncs.com/2023/1.jpg',
+  nickname: '张三',
+  status: 1
+})
+
+onMounted(() => {
+  search();
+  scrollToBottom();
+});
+
+async function search() {
+  try {
+    const result = await queryAll();
+    if (result.code === 200) {
+      messages.value = result.data;
+    } else {
+      console.error('获取消息失败:', result.message);
+    }
+  } catch (error) {
+    console.error('网络错误:', error);
   }
-])
+}
+
+function formatTime(timeStr) {
+  return new Date(timeStr).toLocaleString();
+}
+
+async function sendMessage() {
+  // 清空输入框
+  seedMessage.value = '';
+  // 自动滚动到底部
+  scrollToBottom();
+}
+
+function scrollToBottom() {
+  const container = document.querySelector('.chat-messages');
+  if (container) {
+    container.scrollTop = container.scrollHeight;
+  }
+}
 
 
-//onMounted(() => {
- // search();
-//})
-//历史消息
-// const search = async () =>{
-//   const result = await queryAll();
-//   if(result.code == 200){
-//     messages.value = result.data;
-//   }
-// }
-
-// 发送消息并自动滚动到底部
-      
+function insertLink(){
+  alert('插入链接')
+}
 </script>
-
 <template>
-  
-    <!-- 顶部导航栏（固定不动） -->
-    <div class="chat-header">
-      <div class="chat-title">
-        技术讨论群
-        <span class="online-info">12名成员，8名在线</span>
+  <!-- 顶部导航栏（固定不动） -->
+  <div class="chat-header">
+    <div class="chat-title">
+      技术讨论群
+      <span class="online-info">12名成员，8名在线</span>
+    </div>
+  </div>
+
+  <!-- 中间聊天区域（唯一可滚动区域） -->
+  <div class="chat-messages">
+    <div v-for="(msg, index) in messages" :key="index">
+      <div class="message-wrapper" :class="{ 'own-message': msg.senderId === currentUser.id }">
+        <div class="avatar">
+          <img :src="msg.avatar">
+        </div>
+        <div class="message-content">
+          <div class="nickname">{{ msg.nickname }}</div>
+          <div class="content" :class="{ 'own-bubble': msg.senderId === currentUser.id }">
+            <div>{{ msg.content }}</div>
+            <div class="time">{{ formatTime(msg.sendTime) }}</div>
+          </div>
+        </div>
       </div>
     </div>
+  </div>
 
-    <!-- 中间聊天区域（唯一可滚动区域） -->
-    <div>
-      <el-scrollbar height="400px">
-        {{messages}}
-      </el-scrollbar>
-    </div>
-
-    <!-- 底部输入框（固定不动） -->
-    <div class="chat-input-area">
-      <el-input
-        placeholder="输入消息..."
-        class="message-input"
-        v-model="message"
-      >
-        <template #prefix>
-          <el-icon><SmileMenu /></el-icon>
-        </template>
-        <template #suffix>
-          <div class="input-tools">
-            <el-icon><Picture /></el-icon>
-            <el-icon><CameraSolid /></el-icon>
-          </div>
-        </template>
-      </el-input>
-      <el-button type="primary" class="send-btn" @click="sendMessage">
-        发送
-      </el-button>
-    </div>
+  <!-- 底部输入框（固定不动） -->
+  <div class="chat-input-area">
+    <el-input placeholder="输入消息..." class="message-input" v-model="seedMessage">
+      <template #suffix>
+        <div class="input-tools" @click="insertLink">
+         <el-icon ><Link /></el-icon>
+        </div>
+      </template>
+    </el-input>
+    <el-button type="primary" class="send-btn" @click="sendMessage">
+      发送
+    </el-button>
+  </div>
 </template>
 
 
-<style scoped>
 
+<style scoped>
 /* 顶部导航：固定高度，不滚动 */
 .chat-header {
-  top: 65px;
+  top: 60px;
   height: 56px;
   padding: 0 16px;
   display: flex;
@@ -90,6 +111,7 @@ const messages = ref([
   border-bottom: 1px solid #eee;
   position: fixed;
   width: 57%;
+  z-index: 100;
 }
 
 .chat-title {
@@ -102,72 +124,6 @@ const messages = ref([
   color: #888;
   margin-left: 8px;
 }
-.scrollbar-demo-item {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  height: 50px;
-  margin: 10px;
-  text-align: center;
-  border-radius: 4px;
-  background: var(--el-color-primary-light-9);
-  color: var(--el-color-primary);
-}
-.chat-messages {
-  width: 100%;
-  max-width: 800px; /* 限制消息最大宽度，类似QQ */
-  margin: 0 auto; /* 居中显示 */
-}
-/* 消息样式 */
-.message-item {
-  display: flex;
-  margin-bottom: 16px;
-  align-items: flex-start;
-}
-/* 他人消息：头像左，内容左 */
-.message-item .avatar {
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  overflow: hidden;
-  margin-right: 10px;
-  flex-shrink: 0; /* 头像尺寸固定 */
-}
-.message-item .message-content {
-  max-width: 60%; /* 限制消息宽度 */
-}
-
-.message-item .sender {
-  font-size: 12px;
-  color: #888;
-  margin-bottom: 4px;
-}
-.message-item .text {
-  background-color: #fff;
-  padding: 8px 12px;
-  border-radius: 8px;
-  box-shadow: 0 1px 2px rgba(0,0,0,0.1);
-  word-wrap: break-word; /* 自动换行 */
-}
-
-/* 自己的消息：头像右，内容右 */
-.message-item.self {
-  flex-direction: row-reverse; /* 反向布局 */
-}
-
-.message-item.self .avatar {
-  margin-right: 0;
-  margin-left: 10px;
-}
-
-.message-item.self .message-content {
-  text-align: right; /* 文字靠右 */
-}
-
-.message-item.self .text {
-  background-color: #40a0fff0; 
-}
-
 /* 底部输入框：固定在底部，不滚动 */
 .chat-input-area {
   height: 60px;
@@ -177,10 +133,11 @@ const messages = ref([
   gap: 10px;
   background-color: #fff;
   border-top: 1px solid #eee;
-  flex-shrink: 0; /* 固定高度，不被压缩 */
+  flex-shrink: 0;
   bottom: 0;
   position: fixed;
   width: 57%;
+  z-index: 100;
 }
 
 .message-input {
@@ -188,15 +145,127 @@ const messages = ref([
   border-radius: 20px;
   height: 40px;
 }
-
 .input-tools {
   display: flex;
-  gap: 12px;
+  width: 100%;
   color: #666;
+  cursor: pointer;
 }
-
 .send-btn {
   border-radius: 20px;
   padding: 6px 20px;
 }
-</style>
+
+
+
+/* 中间聊天区域：唯一可滚动区域 */
+.chat-messages {
+  position: relative;
+  padding-top: 50px;
+  padding-bottom: 40px;
+  background-color: #f5f7fa;
+}
+
+.message-wrapper {
+  display: flex;
+  margin-bottom: 16px;
+  align-items: flex-start;
+}
+
+.own-message {
+  flex-direction: row-reverse;
+  justify-content: flex-start;
+}
+
+.avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  overflow: hidden;
+  border: 1px solid #ccc;
+  background-color: #f0f0f0; /* 加载前的背景 */
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  position: relative;
+}
+.avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover; /* 关键属性：覆盖容器 */
+  transition: opacity 0.3s;
+}
+.message-content {
+  display: flex;
+  flex-direction: column;
+  max-width: 80%;
+}
+
+.nickname {
+  font-size: 12px;
+  color: #888;
+  margin-bottom: 4px;
+  padding-left: 4px;
+}
+
+.own-message .nickname {
+  text-align: right;
+  display: flex;
+  flex-direction: column;
+  max-width: 93%;
+}
+
+.content {
+  position: relative;
+  padding: 8px 12px;
+  border-radius: 18px;
+  font-size: 14px;
+  word-wrap: break-word;
+  background-color: #fff;
+  border: 1px solid #eee;
+}
+
+.own-bubble {
+  background-color: #2B79F5;
+  color: white;
+  border-radius:18px;
+}
+
+.message-wrapper:not(.own-message) .content::before {
+  left: -12px;
+  border-right: 12px solid #fff;
+}
+
+.message-wrapper:not(.own-message) .content::after {
+  content: '';
+  position: absolute;
+  top: 10px;
+  left: -13px;
+  width: 0;
+  height: 0;
+  border-top: 6px solid transparent;
+  border-bottom: 6px solid transparent;
+  border-right: 12px solid #eee;
+  z-index: -1;
+}
+
+
+/* 消息时间样式 */
+.time {
+  font-size: 10px;
+  color: #aaa;
+  margin-top: 4px;
+  display: block;
+}
+
+/* 自己的消息时间靠右 */
+.own-bubble .time {
+  text-align: right;
+  color: #e0e0e0;
+}
+
+/* 他人的消息时间靠左 */
+.content:not(.own-bubble) .time {
+  text-align: left;
+}
+</style>    
