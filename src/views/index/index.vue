@@ -18,8 +18,9 @@ const currentUser = ref({
 onMounted(() => {
   search();
   initWebSocket(currentUser,history);
+   // 数据更新后，等待 DOM 渲染，再滚动到底部
+  scrollToBottom()
 });
-
 async function search() {
   try {
     const result = await queryAll();
@@ -48,10 +49,26 @@ async function handleSeed() {
   message.value = '';
 }
 
-
 function insertLink(){
   alert('插入链接')
 }
+
+const chatScrollbar = ref(null);
+const scrollToBottom = async () => {
+  await nextTick(); 
+  setTimeout(() => {
+    if (chatScrollbar.value) {
+      console.log(chatScrollbar.value.scrollHeight);
+    console.log(chatScrollbar.value.scrollTop);
+    chatScrollbar.value.scrollTop = chatScrollbar.value.scrollHeight;
+    console.log(chatScrollbar.value.scrollTop);
+    }
+  }, 100); // 延迟 1 秒
+};
+
+
+
+
 </script>
 <template>
   <!-- 顶部导航栏（固定不动） -->
@@ -63,8 +80,7 @@ function insertLink(){
   </div>
 
   <!-- 中间聊天区域（唯一可滚动区域） -->
-  <div class="chat-messages">
-    {{ history }}
+  <div class="chat-messages" ref="chatScrollbar" >
     <div v-for="(msg, index) in history" :key="index">
       <div class="message-wrapper" :class="{ 'own-message': msg.senderId === currentUser.id }">
         <div class="avatar">
@@ -85,7 +101,7 @@ function insertLink(){
   <div class="chat-input-area">
     <el-input placeholder="输入消息..." class="message-input" v-model="message" @keyup.enter="handleSeed">
       <template #suffix>
-        <div class="input-tools" @click="insertLink">
+        <div class="input-tools" @click="scrollToBottom">
          <el-icon ><Link /></el-icon>
         </div>
       </template>
@@ -109,8 +125,7 @@ function insertLink(){
   align-items: center;
   background-color: #fff;
   border-bottom: 1px solid #eee;
-  position: fixed;
-  width: 57%;
+  width: 96%;
   z-index: 100;
 }
 
@@ -135,8 +150,7 @@ function insertLink(){
   border-top: 1px solid #eee;
   flex-shrink: 0;
   bottom: 0;
-  position: fixed;
-  width: 57%;
+  width: 96%;
   z-index: 100;
 }
 
@@ -160,12 +174,19 @@ function insertLink(){
 
 /* 中间聊天区域：唯一可滚动区域 */
 .chat-messages {
-  position: relative;
-  padding: 16px;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  height: 510px;
+  overflow: auto;
+  -ms-overflow-style: none; /* 隐藏滚动条 */
   background-color: #f5f7fa;
-  padding-bottom: 40px;
-  padding-top: 40px;
-
+  padding-top: 20px;
+  padding-bottom: 20px;
+  position: relative;
+}
+.chat-messages::-webkit-scrollbar {
+  display: none;
 }
 
 .message-wrapper {
@@ -183,7 +204,6 @@ function insertLink(){
   width: 36px;
   height: 36px;
   border-radius: 50%;
-  overflow: hidden;
   border: 1px solid #ccc;
   background-color: #f0f0f0; /* 加载前的背景 */
   display: flex;
