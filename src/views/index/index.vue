@@ -20,26 +20,11 @@ onMounted(() => {
   initWebSocket(currentUser,history);
 });
 
-function scrollToBottom() {
-  // 获取聊天容器
-  const container = document.querySelector('.chat-messages');
-  if (container) {
-    // 强制滚动到最底部（scrollHeight 是内容总高度）
-    container.scrollTop = container.scrollHeight;
-  }
-}
-// 在消息更新后调用（必须用 nextTick 等待 DOM 更新）
-function onMessageUpdate() {
-  nextTick(() => {
-    scrollToBottom();
-  });
-}
 async function search() {
   try {
     const result = await queryAll();
     if (result.code === 200) {
       history.value = result.data;
-      onMessageUpdate();
     } else {
       console.error('获取消息失败:', result.message);
     }
@@ -175,14 +160,11 @@ function insertLink(){
 
 /* 中间聊天区域：唯一可滚动区域 */
 .chat-messages {
-  height: calc(100vh); /* 固定高度（必填） */
   position: relative;
   padding: 16px;
   background-color: #f5f7fa;
-  /* 不添加 overflow-y: auto，内容会溢出容器 */
-  /* 可选：隐藏滚动条（如果内容溢出时出现默认滚动条） */
-  scrollbar-width: none;
-  overflow-y: auto;
+  padding-bottom: 40px;
+  padding-top: 40px;
 
 }
 
