@@ -1,9 +1,11 @@
 <script setup>
 import { ref, onMounted } from 'vue'
 import { queryAll } from '@/api/index.js'
+import { initWebSocket,seedMessage } from '@/utils/websocket.js'
+
 
 const history = ref([])
-const seedMessage = ref('')
+const message = ref('')
 const currentUser = ref({
   id: 1,
   useename: 'zhangsan',
@@ -15,7 +17,7 @@ const currentUser = ref({
 
 onMounted(() => {
   search();
-  scrollToBottom();
+  initWebSocket(currentUser,history);
 });
 
 async function search() {
@@ -35,18 +37,15 @@ function formatTime(timeStr) {
   return new Date(timeStr).toLocaleString();
 }
 
-async function sendMessage() {
-  // 清空输入框
-  seedMessage.value = '';
-  // 自动滚动到底部
-  scrollToBottom();
-}
-
-function scrollToBottom() {
-  const container = document.querySelector('.chat-messages');
-  if (container) {
-    container.scrollTop = container.scrollHeight;
-  }
+async function handleSeed() {
+  if(message.value.trim() === ''){  return; }
+  seedMessage({
+    senderId: currentUser.value.id,
+    receiverId: 0,
+    content: message.value
+  })
+  //清空输入框
+  message.value = '';
 }
 
 
@@ -84,14 +83,14 @@ function insertLink(){
 
   <!-- 底部输入框（固定不动） -->
   <div class="chat-input-area">
-    <el-input placeholder="输入消息..." class="message-input" v-model="seedMessage">
+    <el-input placeholder="输入消息..." class="message-input" v-model="message" @keyup.enter="handleSeed">
       <template #suffix>
         <div class="input-tools" @click="insertLink">
          <el-icon ><Link /></el-icon>
         </div>
       </template>
     </el-input>
-    <el-button type="primary" class="send-btn" @click="sendMessage">
+    <el-button type="primary" class="send-btn" @click="handleSeed">
       发送
     </el-button>
   </div>

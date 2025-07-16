@@ -28,7 +28,7 @@ export function initWebSocket(currentUser,history) {
     }
 }
 // 发送消息
-export const sendMessage = (message) => {
+export const seedMessage = (message) => {
   if (websocket && websocket.readyState === WebSocket.OPEN) {
     websocket.send(JSON.stringify(message)); // 确保连接处于打开状态
   } else {
