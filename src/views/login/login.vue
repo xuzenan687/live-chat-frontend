@@ -262,7 +262,7 @@ label {
 .login-button {
   width: 100%;
   padding: 10px;
-  background-color: #3B82F6;
+  background: linear-gradient(135deg, #10B981 0%, #3B82F6 100%);
   color: white;
   border: none;
   border-radius: 8px;

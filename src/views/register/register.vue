@@ -1,121 +1,153 @@
 <template>
-  <div class="registration-container">
-    <div class="left-section">
-      <h1 class="app-title">ChatApp</h1>
-      <p class="app-tagline">连接世界，沟通无限</p>
-      <ul class="feature-list">
-        <li>1200+ 活跃用户</li>
-        <li>实时聊天</li>
-        <li>安全加密</li>
-      </ul>
-    </div>
-    <div class="right-section">
-      <el-card class="registration-card">
-        <template #header>
-          <div class="card-header">
-            <h2 class="section-title">注册新账号</h2>
-          </div>
-        </template>
-        <el-form
-          ref="formRef"
-          :model="formData"
-          :rules="rules"
-          class="registration-form"
-          label-width="100px"
-          @submit.prevent="handleSubmit"
-        >
-          <el-form-item label="姓名" prop="name">
-            <el-input
-              v-model="formData.name"
-              placeholder="请输入姓名"
-              prefix-icon="el-icon-user"
-            />
-          </el-form-item>
-          <el-form-item label="密码" prop="password">
-            <el-input
-              v-model="formData.password"
-              placeholder="请输入密码"
-              prefix-icon="el-icon-lock"
-              type="password"
-            />
-          </el-form-item>
-          <el-form-item label="头像" prop="avatar">
-            <el-upload
-              class="avatar-uploader"
-              action="#"
-              :auto-upload="false"
-              :on-change="handleAvatarChange"
-              :limit="1"
-              :file-list="fileList"
-              list-type="picture-card"
-            >
-              <i class="el-icon-plus avatar-uploader-icon"></i>
-            </el-upload>
-          </el-form-item>
-          <el-form-item label="昵称" prop="nickname">
-            <el-input
-              v-model="formData.nickname"
-              placeholder="请输入昵称"
-              prefix-icon="el-icon-user"
-            />
-          </el-form-item>
-          <el-form-item>
-            <el-button type="primary" native-type="submit" class="register-button">
-              注册
-            </el-button>
-            <el-button class="back-to-login" @click="goToLogin">返回登录</el-button>
-          </el-form-item>
-        </el-form>
-      </el-card>
+  <div class="register-container">    
+    <!-- 注册表单卡片 -->
+    <el-card class="register-card" shadow="hover">
+      <template #header>
+        <div class="card-header">
+          <el-icon class="header-icon"><UserFilled /></el-icon>
+          <span>创建新账号</span>
+        </div>
+      </template>
+      
+      <el-form :model="registerForm" ref="formRef" label-width="80px" class="register-form">
+        <!-- 基本信息 -->
+        <el-form-item label="用户名" prop="username">
+          <el-input v-model="registerForm.username" placeholder="请设置用户名" clearable />
+        </el-form-item>
+        
+        <el-form-item label="姓名" prop="name">
+          <el-input v-model="registerForm.name" placeholder="请输入您的姓名" clearable />
+        </el-form-item>
+        
+        <el-form-item label="密码" prop="password">
+          <el-input 
+            v-model="registerForm.password"
+            type="password"
+            placeholder="请设置密码"
+            show-password
+          />
+        </el-form-item>
+        
+        <el-form-item label="确认密码" prop="confirmPassword">
+          <el-input 
+            v-model="registerForm.confirmPassword"
+            type="password"
+            placeholder="请再次输入密码"
+            show-password
+          />
+        </el-form-item>
+        
+        <el-form-item label="头像">
+          <el-upload
+            class="avatar-uploader"
+            action="#"
+            :show-file-list="false"
+            :before-upload="beforeAvatarUpload"
+            @change="handleAvatarChange"
+          >
+            <img v-if="imageUrl" :src="imageUrl" class="avatar" />
+            <el-icon v-else class="avatar-uploader-icon"><Plus /></el-icon>
+          </el-upload>
+        </el-form-item>
+      </el-form>
+        <el-form-item>
+          <el-button type="primary" class="register-btn" @click="handleRegister">注册</el-button>
+        </el-form-item>
+    </el-card>
+    
+    <!-- 底部信息 -->
+    <div class="footer-info">
+      <p>已有账号? <router-link to="/login" class="login-link">立即登录</router-link></p>
+      <p class="copyright">© 2023 ChatApp. 保留所有权利</p>
     </div>
   </div>
 </template>
 
 <script setup>
-import { ref, reactive } from 'vue';
-import { ElMessage } from 'element-plus';
+import { ref, reactive, onMounted } from 'vue';
 
-const formRef = ref(null);
-const fileList = ref([]);
-const selectedAvatar = ref('');
-
-const formData = reactive({
+// 注册表单数据
+const registerForm = reactive({
+  username: '',
   name: '',
   password: '',
-  nickname: ''
+  confirmPassword: '',
+  email: '',
+  avatar: null,
+  agreement: false
 });
 
-const rules = {
+const formRef = ref(null);
+const imageUrl = ref('');
+
+// 表单验证规则
+const rules = reactive({
+  username: [
+    { required: true, message: '请输入用户名', trigger: 'blur' },
+    { min: 3, max: 20, message: '长度在 3 到 20 个字符', trigger: 'blur' }
+  ],
   name: [
-    { required: true, message: '请输入姓名', trigger: 'blur' }
+    { required: true, message: '请输入姓名', trigger: 'blur' },
+    { min: 2, max: 10, message: '长度在 2 到 10 个字符', trigger: 'blur' }
   ],
   password: [
     { required: true, message: '请输入密码', trigger: 'blur' },
-    { min: 6, message: '密码长度至少为 6 位', trigger: 'blur' }
+    { min: 6, max: 20, message: '长度在 6 到 20 个字符', trigger: 'blur' }
   ],
-  nickname: [
-    { required: true, message: '请输入昵称', trigger: 'blur' }
+  confirmPassword: [
+    { required: true, message: '请确认密码', trigger: 'blur' },
+    { validator: (rule, value) => {
+        if (value !== registerForm.password) {
+          return Promise.reject('两次输入的密码不一致');
+        } else {
+          return Promise.resolve();
+        }
+      }, trigger: 'blur' }
   ]
+});
+
+// 处理头像上传
+const beforeAvatarUpload = (file) => {
+  const isJpgOrPng = file.type === 'image/jpeg' || file.type === 'image/png';
+  if (!isJpgOrPng) {
+    ElMessage.error('请上传JPG/PNG格式的图片');
+    return false;
+  }
+  
+  const isLt2M = file.size / 1024 / 1024 < 2;
+  if (!isLt2M) {
+    ElMessage.error('图片大小不能超过2MB');
+    return false;
+  }
+  
+  return true;
 };
 
-const handleAvatarChange = (uploadFile) => {
-  const file = uploadFile.raw;
-  if (file) {
-    const reader = new FileReader();
-    reader.onload = (e) => {
-      selectedAvatar.value = e.target.result;
-    };
-    reader.readAsDataURL(file);
+const handleAvatarChange = (file) => {
+  if (file.raw) {
+    imageUrl.value = URL.createObjectURL(file.raw);
+    registerForm.avatar = file.raw;
   }
 };
 
-const handleSubmit = () => {
+// 注册处理
+const handleRegister = () => {
   formRef.value.validate((valid) => {
     if (valid) {
-      console.log('表单数据:', formData);
-      console.log('选中的头像:', selectedAvatar.value);
-      ElMessage.success('注册成功');
-      // 这里可以添加实际的注册逻辑
+      console.log('注册表单提交:', registerForm);
+      
+      // 模拟注册请求
+      ElLoading.service({ fullscreen: true, text: '注册中...' });
+      
+      setTimeout(() => {
+        ElLoading.service().close();
+        ElMessage.success('注册成功，即将跳转到登录页面');
+        
+        // 模拟跳转
+        setTimeout(() => {
+          window.location.href = '/login';
+        }, 1500);
+      }, 1000);
     } else {
       ElMessage.error('表单验证失败，请检查输入');
       return false;
@@ -123,110 +155,147 @@ const handleSubmit = () => {
   });
 };
 
-const goToLogin = () => {
-  // 这里可以添加返回登录页面的逻辑
-  ElMessage.info('返回登录页面');
-};
+onMounted(() => {
+  console.log('注册页面已加载');
+});
 </script>
 
 <style scoped>
-.registration-container {
-  display: flex;
-  min-height: 100vh;
-}
-
-.left-section {
-  flex: 1;
-  background: linear-gradient(135deg, #409eff, #1890ff);
-  color: white;
+.register-container {
+  height: 100%;
+  padding-top: 80px;
   display: flex;
   flex-direction: column;
-  justify-content: center;
   align-items: center;
-  padding: 40px;
 }
 
-.app-title {
-  font-size: 36px;
-  margin-bottom: 10px;
+.back-link {
+  width: 100%;
+  max-width: 450px;
+  margin-bottom: 20px;
 }
 
-.app-tagline {
-  font-size: 18px;
+.register-card {
+  width: 100%;
+  max-width: 450px;
   margin-bottom: 40px;
-}
-
-.feature-list {
-  list-style: none;
-  padding: 0;
-}
-
-.feature-list li {
-  margin-bottom: 15px;
-  font-size: 16px;
-}
-
-.right-section {
-  flex: 1;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  background-color: #f5f7fa;
-}
-
-.registration-card {
-  width: 450px;
-  box-shadow: 0 2px 12px 0 rgba(0, 0, 0, 0.1);
 }
 
 .card-header {
   display: flex;
-  justify-content: center;
+  align-items: center;
+  font-size: 18px;
+  font-weight: 500;
 }
 
-.section-title {
-  font-size: 24px;
-  font-weight: bold;
-  color: #303133;
+.header-icon {
+  margin-right: 10px;
+  color: #3B82F6;
+  font-size: 20px;
 }
 
-.registration-form {
-  padding: 20px 40px 40px 40px;
+.register-form {
+  padding: 30px 36px 20px; /* 增加上下左右内边距 */
+}
+
+.register-form .el-form-item {
+  margin-bottom: 20px; /* 增加表单元素间距 */
+}
+
+.register-form .el-input {
+  height: 40px; /* 增加输入框高度 */
+}
+
+.register-form .el-input__inner {
+  height: 100%;
+  border-radius: 12px; /* 增加圆角 */
+  padding: 0 20px; /* 增加左右内边距 */
+  font-size: 16px; /* 增大字体 */
+  border: 1.5px solid #e2e8f0; /* 增加边框粗细 */
+}
+
+.register-form .el-input__prefix {
+  margin-right: 12px; /* 增大前缀图标间距 */
+  font-size: 18px; /* 增大图标尺寸 */
+}
+
+.register-form .el-checkbox__label {
+  font-size: 15px; /* 增大复选框文字 */
+}
+
+.register-btn {
+  height: 40px; /* 增大按钮高度 */
+  border-radius: 14px; /* 增加按钮圆角 */
+  font-size: 18px; /* 增大按钮文字 */
 }
 
 .avatar-uploader .el-upload {
-  border: 1px dashed #d9d9d9;
-  border-radius: 6px;
+  border: 1px solid #d9d9d9;
+  border-radius: 50%;
   cursor: pointer;
   position: relative;
   overflow: hidden;
-  transition: border-color 0.3s;
+  width: 120px;
+  height: 120px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .avatar-uploader .el-upload:hover {
-  border-color: #409EFF;
+  border-color: #3B82F6;
 }
 
 .avatar-uploader-icon {
   font-size: 28px;
   color: #8c939d;
-  width: 178px;
-  height: 178px;
-  line-height: 178px;
+  width: 120px;
+  height: 120px;
+  line-height: 120px;
   text-align: center;
 }
 
 .avatar {
-  width: 178px;
-  height: 178px;
+  width: 120px;
+  height: 120px;
   display: block;
+  object-fit: cover;
+  border-radius: 50%;
 }
 
-.register-button {
+.register-btn {
   width: 100%;
+  padding: 10px 0;
+  font-size: 16px;
+  background: linear-gradient(135deg, #3B82F6 0%, #10B981 100%);
 }
 
-.back-to-login {
-  margin-left: 10px;
+.agreement-link {
+  color: #3B82F6;
+  text-decoration: none;
+}
+
+.agreement-link:hover {
+  text-decoration: underline;
+}
+
+.footer-info {
+  text-align: center;
+  color: #64748b;
+  font-size: 14px;
+}
+
+.login-link {
+  text-decoration: none;
+  font-weight: 500;
+}
+
+.login-link:hover {
+  text-decoration: underline;
+}
+
+.copyright {
+  margin-top: 10px;
+  font-size: 12px;
 }
 </style>
