@@ -1,3 +1,92 @@
+
+<script setup>
+import { ref, reactive, onMounted } from 'vue';
+// 注册表单数据
+const registerForm = reactive({
+  username: '',
+  nickname: '',
+  password: '',
+  confirmPassword: '',
+  avatar: null
+});
+const formRef = ref(null);
+const imageUrl = ref('');
+// 表单验证规则
+const rules = reactive({
+  username: [
+    { required: true, message: '请输入用户名', trigger: 'blur' },
+    { min: 3, max: 20, message: '长度在 3 到 20 个字符', trigger: 'blur' }
+  ],
+  nickname: [
+    { required: true, message: '请输入昵称', trigger: 'blur' },
+    { min: 1, max: 20, message: '长度在 1 到 20 个字符', trigger: 'blur' }
+  ],
+  password: [
+    { required: true, message: '请输入密码', trigger: 'blur' },
+    { min: 6, max: 20, message: '长度在 6 到 20 个字符', trigger: 'blur' }
+  ],
+  confirmPassword: [
+    { required: true, message: '请确认密码', trigger: 'blur' },
+    { validator: (rule, value) => {
+        if (value !== registerForm.password) {
+          return Promise.reject('两次输入的密码不一致');
+        } else {
+          return Promise.resolve();
+        }
+      }, trigger: 'blur' }
+  ]
+});
+
+// 处理头像上传
+const beforeAvatarUpload = (file) => {
+  const isJpgOrPng = file.type === 'image/jpeg' || file.type === 'image/png';
+  if (!isJpgOrPng) {
+    ElMessage.error('请上传JPG/PNG格式的图片');
+    return false;
+  }
+  const isLt2M = file.size / 1024 / 1024 < 2;
+  if (!isLt2M) {
+    ElMessage.error('图片大小不能超过2MB');
+    return false;
+  }
+  return true;
+};
+
+const handleAvatarChange = (file) => {
+  if (file.raw) {
+    imageUrl.value = URL.createObjectURL(file.raw);
+    registerForm.avatar = file.raw;
+  }
+};
+
+// 注册处理
+const handleRegister = () => {
+  formRef.value.validate((valid) => {
+    if (valid) {
+      console.log('注册表单提交:', registerForm);
+      // 模拟注册请求
+      ElLoading.service({ fullscreen: true, text: '注册中...' });
+      setTimeout(() => {
+        ElLoading.service().close();
+        ElMessage.success('注册成功，即将跳转到登录页面');
+        // 模拟跳转
+        setTimeout(() => {
+          window.location.href = '/login';
+        }, 1500);
+      }, 1000);
+    } else {
+      ElMessage.error('表单验证失败，请检查输入');
+      return false;
+    }
+  });
+};
+
+onMounted(() => {
+  console.log('注册页面已加载');
+});
+
+</script>
+
 <template>
   <div class="register-container">    
     <!-- 注册表单卡片 -->
@@ -15,8 +104,8 @@
           <el-input v-model="registerForm.username" placeholder="请设置用户名" clearable />
         </el-form-item>
         
-        <el-form-item label="姓名" prop="name">
-          <el-input v-model="registerForm.name" placeholder="请输入您的姓名" clearable />
+        <el-form-item label="昵称" prop="nickname">
+          <el-input v-model="registerForm.nickname" placeholder="请输入您的昵称" clearable />
         </el-form-item>
         
         <el-form-item label="密码" prop="password">
@@ -58,107 +147,10 @@
     <!-- 底部信息 -->
     <div class="footer-info">
       <p>已有账号? <router-link to="/login" class="login-link">立即登录</router-link></p>
-      <p class="copyright">© 2023 ChatApp. 保留所有权利</p>
+      <p class="copyright">© 2025 ChatApp. 保留所有权利</p>
     </div>
   </div>
 </template>
-
-<script setup>
-import { ref, reactive, onMounted } from 'vue';
-
-// 注册表单数据
-const registerForm = reactive({
-  username: '',
-  name: '',
-  password: '',
-  confirmPassword: '',
-  email: '',
-  avatar: null,
-  agreement: false
-});
-
-const formRef = ref(null);
-const imageUrl = ref('');
-
-// 表单验证规则
-const rules = reactive({
-  username: [
-    { required: true, message: '请输入用户名', trigger: 'blur' },
-    { min: 3, max: 20, message: '长度在 3 到 20 个字符', trigger: 'blur' }
-  ],
-  name: [
-    { required: true, message: '请输入姓名', trigger: 'blur' },
-    { min: 2, max: 10, message: '长度在 2 到 10 个字符', trigger: 'blur' }
-  ],
-  password: [
-    { required: true, message: '请输入密码', trigger: 'blur' },
-    { min: 6, max: 20, message: '长度在 6 到 20 个字符', trigger: 'blur' }
-  ],
-  confirmPassword: [
-    { required: true, message: '请确认密码', trigger: 'blur' },
-    { validator: (rule, value) => {
-        if (value !== registerForm.password) {
-          return Promise.reject('两次输入的密码不一致');
-        } else {
-          return Promise.resolve();
-        }
-      }, trigger: 'blur' }
-  ]
-});
-
-// 处理头像上传
-const beforeAvatarUpload = (file) => {
-  const isJpgOrPng = file.type === 'image/jpeg' || file.type === 'image/png';
-  if (!isJpgOrPng) {
-    ElMessage.error('请上传JPG/PNG格式的图片');
-    return false;
-  }
-  
-  const isLt2M = file.size / 1024 / 1024 < 2;
-  if (!isLt2M) {
-    ElMessage.error('图片大小不能超过2MB');
-    return false;
-  }
-  
-  return true;
-};
-
-const handleAvatarChange = (file) => {
-  if (file.raw) {
-    imageUrl.value = URL.createObjectURL(file.raw);
-    registerForm.avatar = file.raw;
-  }
-};
-
-// 注册处理
-const handleRegister = () => {
-  formRef.value.validate((valid) => {
-    if (valid) {
-      console.log('注册表单提交:', registerForm);
-      
-      // 模拟注册请求
-      ElLoading.service({ fullscreen: true, text: '注册中...' });
-      
-      setTimeout(() => {
-        ElLoading.service().close();
-        ElMessage.success('注册成功，即将跳转到登录页面');
-        
-        // 模拟跳转
-        setTimeout(() => {
-          window.location.href = '/login';
-        }, 1500);
-      }, 1000);
-    } else {
-      ElMessage.error('表单验证失败，请检查输入');
-      return false;
-    }
-  });
-};
-
-onMounted(() => {
-  console.log('注册页面已加载');
-});
-</script>
 
 <style scoped>
 .register-container {
