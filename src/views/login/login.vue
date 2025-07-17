@@ -1,6 +1,8 @@
 <script setup>
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
+import { loginApi } from '@/api/login'
+import { ElMessage } from 'element-plus'
 const router = useRouter()
 
 const form = ref({
@@ -12,16 +14,18 @@ const form = ref({
 const handleLogin = async () => {
   try {
     // 这里添加实际的登录API调用
-    console.log('登录请求:', form.value)
-    
-    // 模拟登录成功
-    setTimeout(() => {
-      // 显示成功消息
-      alert('登录成功！即将跳转到首页。')
-      
+    const result = await loginApi(form.value);
+    if(result.code === 200){
+      // 登录成功
+      ElMessage.success("登陆成功")
+      //  存储user
+      localStorage.setItem('user', JSON.stringify(result.data))
       // 跳转到首页
       router.push('/')
-    }, 1000)
+    }else{
+      // 登录失败
+      ElMessage.error("登陆失败")
+    }
   } catch (error) {
     // 处理登录失败
     alert('登录失败: ' + error.message)

@@ -2,6 +2,12 @@
 import { useRouter } from 'vue-router'
 const router = useRouter();
 const returnMain = () => router.push({path:'/index'})
+
+//退出登录
+function logout(){
+  localStorage.removeItem('user');
+  window.location.href = '/login';
+}
 </script>
 <template>
   <div class="chat-app-container">
@@ -20,7 +26,7 @@ const returnMain = () => router.push({path:'/index'})
         <el-menu-item index="/contact"><el-icon><Phone /></el-icon> 联系人</el-menu-item>
         <el-menu-item index="/group"><el-icon><ChatRound /></el-icon> 群组</el-menu-item>
         <el-menu-item ><el-icon><Edit /></el-icon> 修改密码</el-menu-item>
-        <el-menu-item ><el-icon><SwitchButton /></el-icon> 退出登录</el-menu-item>
+        <el-menu-item @click="logout"><el-icon><SwitchButton /></el-icon> 退出登录</el-menu-item>
       </el-menu>
     </el-header>
 

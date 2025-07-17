@@ -27,20 +27,20 @@ request.interceptors.response.use(
 )
 
 //axios的请求 request 拦截器
-// request.interceptors.request.use(
-//   (config) => {
-//     //获取token
-//     const loginUser = JSON.parse(localStorage.getItem('loginUser'));
-//     if (loginUser && loginUser.token) {
-//       //设置请求头
-//       config.headers.token = loginUser.token
-//     }
-//     return config;
-//   },
-//   (error) => {
-//     return Promise.reject(error)
-//   }
-// )
+request.interceptors.request.use(
+  (config) => {
+    //获取token
+    const loginUser = JSON.parse(localStorage.getItem('user'));
+    if (loginUser && loginUser.token) {
+      //设置请求头
+      config.headers.token = loginUser.token
+    }
+    return config;
+  },
+  (error) => {
+    return Promise.reject(error)
+  }
+)
 
 
 export default request

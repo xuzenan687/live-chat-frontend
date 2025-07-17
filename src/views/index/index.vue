@@ -1,31 +1,45 @@
 <script setup>
-import { ref, onMounted ,nextTick } from 'vue'
+import { ref, onMounted ,nextTick ,watch } from 'vue'
 import { queryAll } from '@/api/index.js'
 import { initWebSocket,seedMessage } from '@/utils/websocket.js'
 
 
-const history = ref([])
-const message = ref('')
-const currentUser = ref({
-  id: 1,
-  useename: 'zhangsan',
-  password: 123456,
-  avatar: 'https://web-framework.oss-cn-hangzhou.aliyuncs.com/2023/1.jpg',
-  nickname: '张三',
-  status: 1
-})
+let history = ref([]);
+const message = ref('');
+const chatScrollbar = ref(null);
+// 修改 currentUser 获取逻辑，增加空值保护
+const currentUser = ref(JSON.parse(localStorage.getItem('user') || '{}')); 
+if (!currentUser || !currentUser.id) {
+  console.error('用户信息异常，请重新登录');
+  // 可选：跳转登录页，如 router.push('/login')
+}
+const scrollToBottom = async () => {
+  await nextTick(); 
+  setTimeout(() => {
+    if (chatScrollbar.value) {
+      console.log(chatScrollbar.value.scrollHeight);
+    console.log(chatScrollbar.value.scrollTop);
+    chatScrollbar.value.scrollTop = chatScrollbar.value.scrollHeight;
+    console.log(chatScrollbar.value.scrollTop);
+    }
+  }, 100); // 延迟 1 秒
+};
 
+//如果history变化，调用scrollToBottom
+watch(history, () => {
+  scrollToBottom();
+});
 onMounted(() => {
   search();
   initWebSocket(currentUser,history);
-   // 数据更新后，等待 DOM 渲染，再滚动到底部
-  scrollToBottom()
 });
 async function search() {
   try {
     const result = await queryAll();
     if (result.code === 200) {
+      console.log('获取消息成功:', result.data);
       history.value = result.data;
+      console.log('history:', history.value);
     } else {
       console.error('获取消息失败:', result.message);
     }
@@ -39,6 +53,7 @@ function formatTime(timeStr) {
 }
 
 async function handleSeed() {
+  console.log('seed:', message.value);
   if(message.value.trim() === ''){  return; }
   seedMessage({
     senderId: currentUser.value.id,
@@ -47,24 +62,13 @@ async function handleSeed() {
   })
   //清空输入框
   message.value = '';
+  //滚动到底部
+  scrollToBottom();
 }
 
 function insertLink(){
   alert('插入链接')
 }
-
-const chatScrollbar = ref(null);
-const scrollToBottom = async () => {
-  await nextTick(); 
-  setTimeout(() => {
-    if (chatScrollbar.value) {
-      console.log(chatScrollbar.value.scrollHeight);
-    console.log(chatScrollbar.value.scrollTop);
-    chatScrollbar.value.scrollTop = chatScrollbar.value.scrollHeight;
-    console.log(chatScrollbar.value.scrollTop);
-    }
-  }, 100); // 延迟 1 秒
-};
 
 
 
@@ -81,7 +85,9 @@ const scrollToBottom = async () => {
 
   <!-- 中间聊天区域（唯一可滚动区域） -->
   <div class="chat-messages" ref="chatScrollbar" >
-    <div v-for="(msg, index) in history" :key="index">
+    {{ history }}
+    <div v-if="history.length">
+    <div v-for="(msg, index) in history" :key="msg.id || index">
       <div class="message-wrapper" :class="{ 'own-message': msg.senderId === currentUser.id }">
         <div class="avatar">
           <img :src="msg.avatar">
@@ -94,6 +100,7 @@ const scrollToBottom = async () => {
           </div>
         </div>
       </div>
+    </div>
     </div>
   </div>
 
