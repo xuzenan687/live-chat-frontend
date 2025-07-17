@@ -4,13 +4,11 @@ import { useRouter } from 'vue-router'
 import { loginApi } from '@/api/login'
 import { ElMessage } from 'element-plus'
 const router = useRouter()
-
 const form = ref({
   username: '',
   password: '',
   rememberMe: false
 })
-
 const handleLogin = async () => {
   try {
     // 这里添加实际的登录API调用
@@ -123,6 +121,7 @@ const handleLogin = async () => {
 
 
 <style scoped>
+
 /* 基础样式 */
 * {
   box-sizing: border-box;
