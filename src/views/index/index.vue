@@ -2,17 +2,14 @@
 import { ref, onMounted ,nextTick ,watch } from 'vue'
 import { queryAll } from '@/api/index.js'
 import { initWebSocket,seedMessage } from '@/utils/websocket.js'
+import { useRouter } from 'vue-router';
 
-
-let history = ref([]);
+const router = useRouter();
+const history = ref([]);
 const message = ref('');
 const chatScrollbar = ref(null);
 // 修改 currentUser 获取逻辑，增加空值保护
 const currentUser = ref(JSON.parse(localStorage.getItem('user') || '{}')); 
-if (!currentUser || !currentUser.id) {
-  console.error('用户信息异常，请重新登录');
-  // 可选：跳转登录页，如 router.push('/login')
-}
 const scrollToBottom = async () => {
   await nextTick(); 
   setTimeout(() => {
@@ -30,6 +27,11 @@ watch(history, () => {
   scrollToBottom();
 });
 onMounted(() => {
+  if (!currentUser || !currentUser.id) {
+  console.error('用户信息异常，请重新登录');
+  // 跳转登录页，如 router.push('/login')
+  router.push('/login');
+  return;}
   search();
   initWebSocket(currentUser,history);
 });

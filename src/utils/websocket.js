@@ -2,12 +2,12 @@ let websocket = null;
 //初始化
 export function initWebSocket(currentUser,history) {
   //判断当前浏览器是否支持WebSocket
-  if('WebSocket' in window){
+  if('WebSocket' in window && currentUser.value.id != null){
       //连接WebSocket节点
       websocket = new WebSocket("ws://localhost:8080/ws/"+currentUser.value.id);
   }
   else{
-      alert('Not support websocket');
+      console.log("当前浏览器不支持WebSocket或用户未登录");
   }
     //连接成功建立的回调方法
     websocket.onopen = function(){

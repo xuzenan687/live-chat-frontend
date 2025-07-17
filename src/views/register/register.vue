@@ -1,16 +1,28 @@
-
 <script setup>
-import { ref, reactive, onMounted } from 'vue';
+import { ref, reactive } from 'vue';
+import { registerApi } from '@/api/login';
+import { useRouter } from 'vue-router';
+import { ElMessage, ElLoading } from 'element-plus'; // 从 element-plus 引入
+import { UserFilled, Plus } from '@element-plus/icons-vue'; // 引入图标
+
+const router = useRouter();
+
 // 注册表单数据
 const registerForm = reactive({
   username: '',
   nickname: '',
   password: '',
   confirmPassword: '',
-  avatar: null
+  avatar: null,
 });
+
 const formRef = ref(null);
-const imageUrl = ref('');
+
+// 头像上传
+const handleAvatarSuccess = (response) => {
+  registerForm.avatar = response.data;
+};
+
 // 表单验证规则
 const rules = reactive({
   username: [
@@ -27,7 +39,7 @@ const rules = reactive({
   ],
   confirmPassword: [
     { required: true, message: '请确认密码', trigger: 'blur' },
-    { validator: (rule, value) => {
+    { validator: (_rule, value) => {
         if (value !== registerForm.password) {
           return Promise.reject('两次输入的密码不一致');
         } else {
@@ -52,39 +64,25 @@ const beforeAvatarUpload = (file) => {
   return true;
 };
 
-const handleAvatarChange = (file) => {
-  if (file.raw) {
-    imageUrl.value = URL.createObjectURL(file.raw);
-    registerForm.avatar = file.raw;
-  }
-};
-
 // 注册处理
 const handleRegister = () => {
-  formRef.value.validate((valid) => {
+  formRef.value.validate(async (valid) => {
     if (valid) {
       console.log('注册表单提交:', registerForm);
-      // 模拟注册请求
-      ElLoading.service({ fullscreen: true, text: '注册中...' });
-      setTimeout(() => {
-        ElLoading.service().close();
-        ElMessage.success('注册成功，即将跳转到登录页面');
-        // 模拟跳转
-        setTimeout(() => {
-          window.location.href = '/login';
-        }, 1500);
-      }, 1000);
+      // 调用注册接口
+      const result = await registerApi(registerForm);
+      if (result.code === 200) {
+        console.log('注册成功:', result);
+        ElMessage.success('注册成功，即将前往登录页面');
+        router.push('/login');
+      } else {
+        ElMessage.error(result.message);
+      }
     } else {
       ElMessage.error('表单验证失败，请检查输入');
-      return false;
     }
   });
 };
-
-onMounted(() => {
-  console.log('注册页面已加载');
-});
-
 </script>
 
 <template>
@@ -98,7 +96,7 @@ onMounted(() => {
         </div>
       </template>
       
-      <el-form :model="registerForm" ref="formRef" label-width="80px" class="register-form">
+      <el-form :model="registerForm" ref="formRef" label-width="80px" class="register-form" :rules="rules">
         <!-- 基本信息 -->
         <el-form-item label="用户名" prop="username">
           <el-input v-model="registerForm.username" placeholder="请设置用户名" clearable />
@@ -125,16 +123,16 @@ onMounted(() => {
             show-password
           />
         </el-form-item>
-        
+         
+
         <el-form-item label="头像">
           <el-upload
             class="avatar-uploader"
-            action="#"
+            action="/api/uploadavatar687"
             :show-file-list="false"
-            :before-upload="beforeAvatarUpload"
-            @change="handleAvatarChange"
-          >
-            <img v-if="imageUrl" :src="imageUrl" class="avatar" />
+            :on-success="handleAvatarSuccess"
+            :before-upload="beforeAvatarUpload">
+            <img v-if="registerForm.avatar" :src="registerForm.avatar" class="avatar" />
             <el-icon v-else class="avatar-uploader-icon"><Plus /></el-icon>
           </el-upload>
         </el-form-item>
