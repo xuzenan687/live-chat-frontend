@@ -60,7 +60,7 @@ const handleLogin = async () => {
         <h2 class="login-title">欢迎回来</h2>
         <form @submit.prevent="handleLogin">
           <div class="form-group">
-            <label for="username">用户名/邮箱</label>
+            <label for="username">用户名</label>
             <div class="input-wrapper">
               <i class="fas fa-user"></i>
               <input 
