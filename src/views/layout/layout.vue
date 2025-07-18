@@ -1,11 +1,15 @@
 <script setup>
+import { } from 'vue'
+import { onlineUserList} from '@/utils/websocket.js'
 import { useRouter } from 'vue-router'
+import { closeWebSocket } from '@/utils/websocket.js'
 const router = useRouter();
 const returnMain = () => router.push({path:'/index'})
 
 //退出登录
 function logout(){
   localStorage.removeItem('user');
+  closeWebSocket();
   window.location.href = '/login';
 }
 </script>
@@ -24,7 +28,6 @@ function logout(){
       >
         <el-menu-item index="/index"><el-icon><House /></el-icon> 首页</el-menu-item>
         <el-menu-item index="/contact"><el-icon><Phone /></el-icon> 联系人</el-menu-item>
-        <el-menu-item index="/group"><el-icon><ChatRound /></el-icon> 群组</el-menu-item>
         <el-menu-item ><el-icon><Edit /></el-icon> 修改密码</el-menu-item>
         <el-menu-item @click="logout"><el-icon><SwitchButton /></el-icon> 退出登录</el-menu-item>
       </el-menu>
@@ -103,33 +106,32 @@ function logout(){
           </div>
           <div class="meta-item">
             <span>创建时间</span>
-            <span>2023-05-10</span>
+            <span>2025-07-15</span>
           </div>
           <div class="meta-item">
             <span>成员数量</span>
-            <span>12人</span>
+            <span>50人</span>
           </div>
           <div class="meta-item">
             <span>在线成员</span>
-            <span>8人</span>
+            <span>{{onlineUserList.length}}人</span>
           </div>
         </div>
         <el-button type="primary" class="group-detail-btn" @click="returnMain">
           返回群组
         </el-button>
         <div class="member-list-title">在线成员</div>
-        <div class="member-list">
-          <div class="member-item">
-            <div class="session-item">
-            <div class="contact-avatar">
-              <img src="https://picsum.photos/id/65/200/200" alt="王五头像" class="el-avatar el-avatar--circle">
-            </div>
-            <div class="session-info">
-              <div class="session-name">王五</div>
-            </div>
-            </div>
+
+          <div class="member-list" v-for="(user, index) in onlineUserList" :key="user.id || index">
+            <span class="group-number">
+                <div class="contact-avatar">
+                  <img :src="user.avatar" class="el-avatar el-avatar--circle">
+                </div>
+                <div class="session-info">
+                  <div class="session-name">{{ user.nickname }}</div>
+                </div>
+            </span>
           </div>
-        </div>
       </el-aside>
     </el-container>
   </div>
@@ -417,17 +419,13 @@ function logout(){
   margin-bottom: 10px;
 }
 
-.member-list {
-  max-height: 300px;
-  overflow-y: auto;
-}
-
-.member-item {
+.group-number {
   display: flex;
   align-items: center;
-  margin-bottom: 10px;
+  padding: 5px;
+  border-radius: 4px;
+  overflow: auto;
 }
-
 .member-avatar {
   width: 32px;
   height: 32px;

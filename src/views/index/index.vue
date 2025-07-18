@@ -1,7 +1,7 @@
 <script setup>
 import { ref, onMounted ,nextTick ,watch } from 'vue'
 import { queryAll } from '@/api/index.js'
-import { initWebSocket,seedMessage } from '@/utils/websocket.js'
+import { initWebSocket,seedMessage,onlineUserList} from '@/utils/websocket.js'
 import { useRouter } from 'vue-router';
 
 const router = useRouter();
@@ -27,11 +27,12 @@ watch(history, () => {
   scrollToBottom();
 });
 onMounted(() => {
-  if (!currentUser || !currentUser.id) {
+  if (!currentUser.value || !currentUser.value.id) {
   console.error('用户信息异常，请重新登录');
   // 跳转登录页，如 router.push('/login')
   router.push('/login');
-  return;}
+  return;
+  }
   search();
   initWebSocket(currentUser,history);
 });
@@ -81,7 +82,7 @@ function insertLink(){
   <div class="chat-header">
     <div class="chat-title">
       技术讨论群
-      <span class="online-info">12名成员，8名在线</span>
+      <span class="online-info"><span class="online-count"> {{onlineUserList.length }}</span>人在线</span>
     </div>
   </div>
 
@@ -147,7 +148,22 @@ function insertLink(){
   font-size: 12px;
   color: #888;
   margin-left: 8px;
+  position: relative;
+  padding-left: 15px; /* 为绿色点留出空间 */
 }
+
+.online-info::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 8px;
+    height: 8px;
+    background-color: rgb(20, 195, 20);
+    border-radius: 50%; /* 使点为圆形 */
+}
+
 /* 底部输入框：固定在底部，不滚动 */
 .chat-input-area {
   height: 60px;

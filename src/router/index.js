@@ -2,7 +2,6 @@ import { createRouter, createWebHistory } from 'vue-router'
 import LoginView from '@/views/login/login.vue'
 import register from '@/views/register/register.vue'
 import ContactView from '@/views/contact/contact.vue'
-import GroupView from '@/views/group/group.vue'
 import IndexView from '@/views/index/index.vue'
 import LayoutView from '@/views/layout/layout.vue'
 
@@ -19,7 +18,6 @@ const router = createRouter({
       children: [ 
         {path: 'index', name: 'index', component: IndexView},    
         {path: 'contact', name: 'contact',component: ContactView},
-        {path: 'group',name: 'group',component: GroupView}
       ]
     },
     {

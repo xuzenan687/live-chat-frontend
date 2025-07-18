@@ -1,3 +1,5 @@
+import { ref } from 'vue';
+export const onlineUserList = ref([]); // 在线用户列表
 let websocket = null;
 //初始化
 export function initWebSocket(currentUser,history) {
@@ -15,8 +17,17 @@ export function initWebSocket(currentUser,history) {
     }
     //接收到消息的回调方法
     websocket.onmessage = function(event){
-        const newMsg = JSON.parse(event.data);
+      const data = JSON.parse(event.data);
+      if(data.type === "group"){
+        const newMsg = data.content;
+        console.log("newMsg"+newMsg);
         history.value.push(newMsg);
+      }else if(data.type === "onlineUsers"){
+        const onlineUsers = data.content;
+        console.log("onlineUsers",onlineUsers);
+        onlineUserList.value = onlineUsers;
+        console.log("onlineUserList",onlineUserList.value);
+      }
     }
     //连接发生错误的回调方法
     websocket.onerror = function(){
@@ -30,7 +41,11 @@ export function initWebSocket(currentUser,history) {
  // 发送消息
 export const seedMessage = (message) => {
   if (websocket && websocket.readyState === WebSocket.OPEN) {
-    websocket.send(JSON.stringify(message)); // 确保连接处于打开状态
+    const data={
+      type: "group",
+      content: message
+    }
+    websocket.send(JSON.stringify(data)); // 确保连接处于打开状态
   } else {
     console.warn('WebSocket 未连接，无法发送消息');
   }
