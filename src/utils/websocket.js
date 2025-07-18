@@ -1,12 +1,14 @@
 import { ref } from 'vue';
+import { useChatStore } from '@/stores/chat';
 export const onlineUserList = ref([]); // 在线用户列表
 let websocket = null;
+const chatStore = useChatStore();
 //初始化
-export function initWebSocket(currentUser,history) {
+export function initWebSocket() {
   //判断当前浏览器是否支持WebSocket
-  if('WebSocket' in window && currentUser.value.id != null){
+  if('WebSocket' in window && chatStore.currentUser.id != null){
       //连接WebSocket节点
-      websocket = new WebSocket("ws://localhost:8080/ws/"+currentUser.value.id);
+      websocket = new WebSocket("ws://localhost:8080/ws/"+chatStore.currentUser.id);
   }
   else{
       console.log("当前浏览器不支持WebSocket或用户未登录");
@@ -21,12 +23,16 @@ export function initWebSocket(currentUser,history) {
       if(data.type === "group"){
         const newMsg = data.content;
         console.log("newMsg"+newMsg);
-        history.value.push(newMsg);
+        chatStore.history.push(newMsg);
       }else if(data.type === "onlineUsers"){
         const onlineUsers = data.content;
         console.log("onlineUsers",onlineUsers);
         onlineUserList.value = onlineUsers;
         console.log("onlineUserList",onlineUserList.value);
+      }else if(data.type === "frineds"){
+        const newMsg = data.content;
+        console.log("newMsg"+newMsg);
+        chatStore.history.push(newMsg);
       }
     }
     //连接发生错误的回调方法
