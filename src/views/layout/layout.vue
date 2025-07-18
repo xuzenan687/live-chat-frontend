@@ -1,17 +1,28 @@
 <script setup>
-import { } from 'vue'
-import { onlineUserList} from '@/utils/websocket.js'
 import { useRouter } from 'vue-router'
-import { closeWebSocket } from '@/utils/websocket.js'
+import { useChatStore } from '@/stores/chat';
+import { useWebSocketStore } from '@/utils/websocket.js'
+import { onMounted } from 'vue';
+
+const websocket = useWebSocketStore();
+const chatStore = useChatStore();
 const router = useRouter();
 const returnMain = () => router.push({path:'/index'})
 
 //退出登录
 function logout(){
   localStorage.removeItem('user');
-  closeWebSocket();
-  window.location.href = '/login';
+  websocket.closeWebSocket();
+  router.push({path:'/login'});
 }
+onMounted(() => {
+  console.log(chatStore.currentUser);
+  if(chatStore.currentUser.id === null){
+    router.push({path:'/login'});
+  }
+  console.log("websocket init");
+  websocket.initWebSocket();
+})
 </script>
 <template>
   <div class="chat-app-container">
@@ -114,7 +125,7 @@ function logout(){
           </div>
           <div class="meta-item">
             <span>在线成员</span>
-            <span>{{onlineUserList.length}}人</span>
+            <span>{{websocket.onlineUserList.length}}人</span>
           </div>
         </div>
         <el-button type="primary" class="group-detail-btn" @click="returnMain">
@@ -122,7 +133,7 @@ function logout(){
         </el-button>
         <div class="member-list-title">在线成员</div>
 
-          <div class="member-list" v-for="(user, index) in onlineUserList" :key="user.id || index">
+          <div class="member-list" v-for="(user, index) in websocket.onlineUserList" :key="user.id || index">
             <span class="group-number">
                 <div class="contact-avatar">
                   <img :src="user.avatar" class="el-avatar el-avatar--circle">

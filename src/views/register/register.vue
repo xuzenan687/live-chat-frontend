@@ -2,7 +2,7 @@
 import { ref, reactive } from 'vue';
 import { registerApi } from '@/api/login';
 import { useRouter } from 'vue-router';
-import { ElMessage, ElLoading } from 'element-plus'; // 从 element-plus 引入
+import { ElMessage } from 'element-plus'; // 从 element-plus 引入
 import { UserFilled, Plus } from '@element-plus/icons-vue'; // 引入图标
 
 const router = useRouter();

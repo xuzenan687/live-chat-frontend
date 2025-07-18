@@ -1,15 +1,16 @@
 <script setup>
-import { ref, onMounted ,nextTick ,watch } from 'vue'
-import { queryAll } from '@/api/index.js'
-import { initWebSocket,seedMessage,onlineUserList} from '@/utils/websocket.js'
+import { ref, onMounted ,nextTick ,watch ,computed } from 'vue'
+import { useChatStore } from '@/stores/chat';
+import { useWebSocketStore } from '@/utils/websocket.js'
 import { useRouter } from 'vue-router';
 
+const chatStore = useChatStore();
+const websocket = useWebSocketStore();
 const router = useRouter();
-const history = ref([]);
+
 const message = ref('');
 const chatScrollbar = ref(null);
-// 修改 currentUser 获取逻辑，增加空值保护
-const currentUser = ref(JSON.parse(localStorage.getItem('user') || '{}')); 
+
 const scrollToBottom = async () => {
   await nextTick(); 
   setTimeout(() => {
@@ -23,33 +24,22 @@ const scrollToBottom = async () => {
 };
 
 //如果history变化，调用scrollToBottom
-watch(history, () => {
+watch(chatStore.history, () => {
   scrollToBottom();
 });
 onMounted(() => {
-  if (!currentUser.value || !currentUser.value.id) {
+  if (!chatStore.currentUser || !chatStore.currentUser.id) {
   console.error('用户信息异常，请重新登录');
-  // 跳转登录页，如 router.push('/login')
   router.push('/login');
   return;
   }
-  search();
-  initWebSocket(currentUser,history);
+  chatStore.search();
+  scrollToBottom();
 });
-async function search() {
-  try {
-    const result = await queryAll();
-    if (result.code === 200) {
-      console.log('获取消息成功:', result.data);
-      history.value = result.data;
-      console.log('history:', history.value);
-    } else {
-      console.error('获取消息失败:', result.message);
-    }
-  } catch (error) {
-    console.error('网络错误:', error);
-  }
-}
+// 计算属性：过滤出 receiverId 为 0 的消息（响应式）
+const filteredHistory = computed(() => {
+  return chatStore.history.filter(msg => msg.receiverId === 0);
+});
 
 function formatTime(timeStr) {
   return new Date(timeStr).toLocaleString();
@@ -58,8 +48,8 @@ function formatTime(timeStr) {
 async function handleSeed() {
   console.log('seed:', message.value);
   if(message.value.trim() === ''){  return; }
-  seedMessage({
-    senderId: currentUser.value.id,
+  websocket.seedMessage({
+    senderId: chatStore.currentUser.id,
     receiverId: 0,
     content: message.value
   })
@@ -82,30 +72,37 @@ function insertLink(){
   <div class="chat-header">
     <div class="chat-title">
       技术讨论群
-      <span class="online-info"><span class="online-count"> {{onlineUserList.length }}</span>人在线</span>
+      <span class="online-info"><span class="online-count"> {{websocket.onlineUserList.length }}</span>人在线</span>
     </div>
   </div>
 
   <!-- 中间聊天区域（唯一可滚动区域） -->
-  <div class="chat-messages" ref="chatScrollbar" >
-    {{ history }}
-    <div v-if="history.length">
-    <div v-for="(msg, index) in history" :key="msg.id || index">
-      <div class="message-wrapper" :class="{ 'own-message': msg.senderId === currentUser.id }">
+<div class="chat-messages" ref="chatScrollbar">
+  <!-- 只渲染 receiverId 为 0 的消息 -->
+  <div v-if="filteredHistory.length">
+    <div 
+      v-for="(msg, index) in filteredHistory" 
+      :key="msg.id || index"
+    >
+      <div class="message-wrapper" :class="{ 'own-message': msg.senderId === chatStore.currentUser.id }">
         <div class="avatar">
           <img :src="msg.avatar">
         </div>
         <div class="message-content">
           <div class="nickname">{{ msg.nickname }}</div>
-          <div class="content" :class="{ 'own-bubble': msg.senderId === currentUser.id }">
+          <div class="content" :class="{ 'own-bubble': msg.senderId === chatStore.currentUser.id }">
             <div>{{ msg.content }}</div>
             <div class="time">{{ formatTime(msg.sendTime) }}</div>
           </div>
         </div>
       </div>
     </div>
-    </div>
   </div>
+    <!-- 当没有符合条件的消息时显示提示 -->
+  <div v-else class="no-messages">
+    暂无公共消息
+  </div>
+</div>
 
   <!-- 底部输入框（固定不动） -->
   <div class="chat-input-area">

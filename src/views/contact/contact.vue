@@ -2,17 +2,7 @@
 import { ref, computed } from 'vue'
 
 // 原始联系人数据（新增remark字段存储备注）
-const contacts = ref([
-  { id: 1, name: '张三', online: true, lastActive: '刚刚在线', remark: '' },
-  { id: 2, name: '李四', online: false, lastActive: '3小时前', remark: '隔壁工位' },
-  { id: 3, name: '王五', online: true, lastActive: '正在输入...', remark: '' },
-  { id: 4, name: '赵六', online: false, lastActive: '昨天', remark: '' },
-  { id: 5, name: '孙七', online: true, lastActive: '10分钟前', remark: '客户A' },
-  { id: 6, name: '周八', online: false, lastActive: '上周', remark: '' }
-])
-
-// 搜索关键词
-const searchQuery = ref('')
+const contacts = ref([])
 
 // 选中的联系人
 const selectedContact = ref(null)
@@ -31,25 +21,18 @@ const currentContactId = ref(null) // 记录当前操作的联系人ID
 const showDeleteDialog = ref(false)
 const deleteId = ref(null) // 待删除的联系人ID
 
-// 过滤后的联系人（按搜索词）
-const filteredContacts = computed(() => {
-  const query = searchQuery.value.trim().toLowerCase()
-  if (!query) return contacts.value
-  return contacts.value.filter(contact => 
-    // 搜索匹配姓名或备注
-    contact.name.toLowerCase().includes(query) || 
-    (contact.remark && contact.remark.toLowerCase().includes(query))
-  )
-})
-
-// 在线联系人（已过滤）
+// 在线联系人
 const onlineContacts = computed(() => {
-  return filteredContacts.value.filter(contact => contact.online)
+  if(contacts.value.status === 1){
+    return filteredContacts.value;
+  }
 })
 
-// 离线联系人（已过滤）
+// 离线联系人
 const offlineContacts = computed(() => {
-  return filteredContacts.value.filter(contact => !contact.online)
+  if(contacts.value.status === 0){
+    return filteredContacts.value;
+  }
 })
 
 // 选择联系人
@@ -134,7 +117,7 @@ const saveRemark = () => {
           </svg>
           <input 
             type="text" 
-            v-model="searchQuery" 
+            v-model="contacts.nickname" 
             placeholder="搜索联系人或备注" 
             class="search-input"
           >
