@@ -1,187 +1,5 @@
-<template>
-  <div class="contact-page">
-    <!-- 顶部搜索区（优化为圆角矩形） -->
-    <div class="top-container">
-      <div class="top-bar">
-        <h2 class="page-title">联系人</h2>
-        <div class="search-container">
-          <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <path d="M11 19C15.4183 19 19 15.4183 19 11C19 6.58172 15.4183 3 11 3C6.58172 3 3 6.58172 3 11C3 15.4183 6.58172 19 11 19Z" stroke="#999" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-            <path d="M21 21L16.65 16.65" stroke="#999" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-          </svg>
-          <input 
-            type="text" 
-            v-model="searchQuery" 
-            placeholder="搜索联系人或备注" 
-            class="search-input"
-          >
-        </div>
-      </div>
-
-      <!-- 操作按钮 -->
-      <div class="action-buttons">
-        <el-button type="primary" size="small" @click="showAddDialog = true" class="add-btn">
-          <el-icon><Plus /></el-icon> 添加联系人
-        </el-button>
-      </div>
-    </div>
-
-    <!-- 联系人分组 -->
-    <div class="contact-groups">
-      <!-- 在线联系人 -->
-      <div class="group-section">
-        <div class="group-header">
-          <span class="group-name">在线联系人</span>
-          <span class="group-count">{{ onlineContacts.length }}</span>
-        </div>
-        <ul class="contact-list">
-          <li 
-            v-for="contact in onlineContacts" 
-            :key="contact.id"
-            class="contact-item"
-            @click="selectContact(contact)"
-            :class="{ 'selected': selectedContact?.id === contact.id }"
-          >
-            <div class="avatar-wrapper">
-              <img :src="`https://picsum.photos/seed/${contact.id}/50/50`" alt="头像" class="avatar">
-              <span class="online-indicator"></span>
-            </div>
-            <div class="contact-info">
-              <div class="contact-name">
-                {{ contact.remark || contact.name }} <!-- 优先显示备注 -->
-                <template v-if="contact.remark">
-                  <span class="original-name">({{ contact.name }})</span>
-                </template>
-              </div>
-              <div class="contact-meta">{{ contact.lastActive }}</div>
-            </div>
-            <div class="contact-actions">
-              <el-tooltip effect="dark" content="编辑备注">
-                <el-icon 
-                  class="action-icon edit-icon" 
-                  @click.stop="showRemarkDialog(contact)"
-                >
-                  <Edit />
-                </el-icon>
-              </el-tooltip>
-              <el-tooltip effect="dark" content="删除联系人">
-                <el-icon 
-                  class="action-icon delete-icon" 
-                  @click.stop="showDeleteConfirm(contact.id)"
-                >
-                  <Delete />
-                </el-icon>
-              </el-tooltip>
-            </div>
-          </li>
-        </ul>
-      </div>
-
-      <!-- 离线联系人 -->
-      <div class="group-section">
-        <div class="group-header">
-          <span class="group-name">离线联系人</span>
-          <span class="group-count">{{ offlineContacts.length }}</span>
-        </div>
-        <ul class="contact-list">
-          <li 
-            v-for="contact in offlineContacts" 
-            :key="contact.id"
-            class="contact-item"
-            @click="selectContact(contact)"
-            :class="{ 'selected': selectedContact?.id === contact.id }"
-          >
-            <div class="avatar-wrapper">
-              <img :src="`https://picsum.photos/seed/${contact.id}/50/50`" alt="头像" class="avatar offline-avatar">
-            </div>
-            <div class="contact-info">
-              <div class="contact-name">
-                {{ contact.remark || contact.name }} <!-- 优先显示备注 -->
-                <template v-if="contact.remark">
-                  <span class="original-name">({{ contact.name }})</span>
-                </template>
-              </div>
-              <div class="contact-meta">{{ contact.lastActive }}</div>
-            </div>
-            <div class="contact-actions">
-              <el-tooltip effect="dark" content="编辑备注">
-                <el-icon 
-                  class="action-icon edit-icon" 
-                  @click.stop="showRemarkDialog(contact)"
-                >
-                  <Edit />
-                </el-icon>
-              </el-tooltip>
-              <el-tooltip effect="dark" content="删除联系人">
-                <el-icon 
-                  class="action-icon delete-icon" 
-                  @click.stop="showDeleteConfirm(contact.id)"
-                >
-                  <Delete />
-                </el-icon>
-              </el-tooltip>
-            </div>
-          </li>
-        </ul>
-      </div>
-    </div>
-
-    <!-- 添加联系人弹窗 -->
-    <el-dialog v-model="showAddDialog" title="添加联系人" width="350px" class="custom-dialog">
-      <el-form :model="newContact" ref="addFormRef" label-width="80px" class="add-form">
-        <el-form-item label="姓名" prop="name" :rules="[{ required: true, message: '请输入姓名', trigger: 'blur' }]">
-          <el-input v-model="newContact.name" placeholder="请输入联系人姓名"></el-input>
-        </el-form-item>
-        <el-form-item label="状态" class="status-item">
-          <el-radio-group v-model="newContact.online" class="status-radio">
-            <el-radio :label="true" class="radio-option">在线</el-radio>
-            <el-radio :label="false" class="radio-option">离线</el-radio>
-          </el-radio-group>
-        </el-form-item>
-      </el-form>
-      <template #footer>
-        <el-button @click="showAddDialog = false" class="cancel-btn">取消</el-button>
-        <el-button type="primary" @click="addContact" class="confirm-btn">确定</el-button>
-      </template>
-    </el-dialog>
-
-    <!-- 备注弹窗 -->
-    <el-dialog v-model="showRemarkDialogVisible" title="设置备注" width="350px" class="custom-dialog">
-      <el-form :model="currentRemark" ref="remarkFormRef" label-width="80px" class="remark-form">
-        <el-form-item label="备注名" prop="remark">
-          <el-input v-model="currentRemark.remark" placeholder="请输入备注名（选填）"></el-input>
-          <div class="remark-hint">提示：不填则显示原姓名</div>
-        </el-form-item>
-      </el-form>
-      <template #footer>
-        <el-button @click="showRemarkDialogVisible = false" class="cancel-btn">取消</el-button>
-        <el-button type="primary" @click="saveRemark" class="confirm-btn">确定</el-button>
-      </template>
-    </el-dialog>
-
-    <!-- 删除确认弹窗 -->
-    <el-dialog 
-      v-model="showDeleteDialog" 
-      title="删除联系人" 
-      width="350px" 
-      class="delete-dialog"
-    >
-      <div class="delete-content">
-        <el-icon class="warning-icon"><Warning /></el-icon>
-        <p>确定要删除该联系人吗？此操作不可撤销。</p>
-      </div>
-      <template #footer>
-        <el-button @click="showDeleteDialog = false" class="cancel-btn">取消</el-button>
-        <el-button type="danger" @click="confirmDelete" class="delete-btn">删除</el-button>
-      </template>
-    </el-dialog>
-  </div>
-</template>
-
 <script setup>
 import { ref, computed } from 'vue'
-import { Plus, Edit, Delete, Warning } from '@element-plus/icons-vue'
-import { ElMessage, ElDialog, ElForm, ElFormItem, ElInput, ElRadioGroup, ElRadio, ElButton, ElIcon, ElTooltip } from 'element-plus'
 
 // 原始联系人数据（新增remark字段存储备注）
 const contacts = ref([
@@ -303,6 +121,184 @@ const saveRemark = () => {
   }
 }
 </script>
+<template>
+  <div class="contact-page">
+    <!-- 顶部搜索区（优化为圆角矩形） -->
+    <div class="top-container">
+      <div class="top-bar">
+        <h2 class="page-title">联系人</h2>
+        <div class="search-container">
+          <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M11 19C15.4183 19 19 15.4183 19 11C19 6.58172 15.4183 3 11 3C6.58172 3 3 6.58172 3 11C3 15.4183 6.58172 19 11 19Z" stroke="#999" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M21 21L16.65 16.65" stroke="#999" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <input 
+            type="text" 
+            v-model="searchQuery" 
+            placeholder="搜索联系人或备注" 
+            class="search-input"
+          >
+        </div>
+      </div>
+
+      <!-- 操作按钮 -->
+      <div class="action-buttons">
+        <el-button type="primary" size="small" @click="showAddDialog = true">
+          <el-icon><Plus /></el-icon> 添加联系人
+        </el-button>
+        <el-button type="primary" size="small" @click="showNewFriendDialog = true">
+          <el-icon><Iphone /></el-icon> 新朋友
+        </el-button>
+      </div>
+    </div>
+
+    <!-- 联系人分组 -->
+    <div class="contact-groups">
+      <!-- 在线联系人 -->
+      <div class="group-section">
+        <div class="group-header">
+          <span class="group-name">在线联系人</span>
+          <span class="group-count">{{ onlineContacts.length }}</span>
+        </div>
+        <ul class="contact-list">
+          <li 
+            v-for="contact in onlineContacts" 
+            :key="contact.id"
+            class="contact-item"
+            @click="selectContact(contact)"
+            :class="{ 'selected': selectedContact?.id === contact.id }"
+          >
+            <div class="avatar-wrapper">
+              <img :src="`https://picsum.photos/seed/${contact.id}/50/50`" alt="头像" class="avatar">
+              <span class="online-indicator"></span>
+            </div>
+            <div class="contact-info">
+              <div class="contact-name">
+                {{ contact.remark || contact.name }} <!-- 优先显示备注 -->
+                <template v-if="contact.remark">
+                  <span class="original-name">({{ contact.name }})</span>
+                </template>
+              </div>
+              <div class="contact-meta">{{ contact.lastActive }}</div>
+            </div>
+            <div class="contact-actions">
+              <el-tooltip effect="dark" content="编辑备注">
+                <el-icon 
+                  class="action-icon edit-icon" 
+                  @click.stop="showRemarkDialog(contact)"
+                >
+                  <Edit />
+                </el-icon>
+              </el-tooltip>
+              <el-tooltip effect="dark" content="删除联系人">
+                <el-icon 
+                  class="action-icon delete-icon" 
+                  @click.stop="showDeleteConfirm(contact.id)"
+                >
+                  <Delete />
+                </el-icon>
+              </el-tooltip>
+            </div>
+          </li>
+        </ul>
+      </div>
+
+      <!-- 离线联系人 -->
+      <div class="group-section">
+        <div class="group-header">
+          <span class="group-name">离线联系人</span>
+          <span class="group-count">{{ offlineContacts.length }}</span>
+        </div>
+        <ul class="contact-list">
+          <li 
+            v-for="contact in offlineContacts" 
+            :key="contact.id"
+            class="contact-item"
+            @click="selectContact(contact)"
+            :class="{ 'selected': selectedContact?.id === contact.id }"
+          >
+            <div class="avatar-wrapper">
+              <img :src="`https://picsum.photos/seed/${contact.id}/50/50`" alt="头像" class="avatar offline-avatar">
+            </div>
+            <div class="contact-info">
+              <div class="contact-name">
+                {{ contact.remark || contact.name }} <!-- 优先显示备注 -->
+                <template v-if="contact.remark">
+                  <span class="original-name">({{ contact.name }})</span>
+                </template>
+              </div>
+              <div class="contact-meta">{{ contact.lastActive }}</div>
+            </div>
+            <div class="contact-actions">
+              <el-tooltip effect="dark" content="编辑备注">
+                <el-icon 
+                  class="action-icon edit-icon" 
+                  @click.stop="showRemarkDialog(contact)"
+                >
+                  <Edit />
+                </el-icon>
+              </el-tooltip>
+              <el-tooltip effect="dark" content="删除联系人">
+                <el-icon 
+                  class="action-icon delete-icon" 
+                  @click.stop="showDeleteConfirm(contact.id)"
+                >
+                  <Delete />
+                </el-icon>
+              </el-tooltip>
+            </div>
+          </li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- 添加联系人弹窗 -->
+    <el-dialog v-model="showAddDialog" title="添加联系人" width="350px" class="custom-dialog">
+      <el-form :model="newContact" ref="addFormRef" label-width="80px" class="add-form">
+        <el-form-item label="姓名" prop="name" :rules="[{ required: true, message: '请输入姓名', trigger: 'blur' }]">
+          <el-input v-model="newContact.name" placeholder="请输入联系人姓名"></el-input>
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="showAddDialog = false" class="cancel-btn">取消</el-button>
+        <el-button type="primary" @click="addContact" class="confirm-btn">确定</el-button>
+      </template>
+    </el-dialog>
+
+    <!-- 备注弹窗 -->
+    <el-dialog v-model="showRemarkDialogVisible" title="设置备注" width="350px" class="custom-dialog">
+      <el-form :model="currentRemark" ref="remarkFormRef" label-width="80px" class="remark-form">
+        <el-form-item label="备注名" prop="remark">
+          <el-input v-model="currentRemark.remark" placeholder="请输入备注名（选填）"></el-input>
+          <div class="remark-hint">提示：不填则显示原姓名</div>
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="showRemarkDialogVisible = false" class="cancel-btn">取消</el-button>
+        <el-button type="primary" @click="saveRemark" class="confirm-btn">确定</el-button>
+      </template>
+    </el-dialog>
+
+    <!-- 删除确认弹窗 -->
+    <el-dialog 
+      v-model="showDeleteDialog" 
+      title="删除联系人" 
+      width="350px" 
+      class="delete-dialog"
+    >
+      <div class="delete-content">
+        <el-icon class="warning-icon"><Warning /></el-icon>
+        <p>确定要删除该联系人吗？此操作不可撤销。</p>
+      </div>
+      <template #footer>
+        <el-button @click="showDeleteDialog = false" class="cancel-btn">取消</el-button>
+        <el-button type="danger" @click="confirmDelete" class="delete-btn">删除</el-button>
+      </template>
+    </el-dialog>
+  </div>
+</template>
+
+
 
 <style scoped>
 .contact-page {
@@ -387,15 +383,6 @@ const saveRemark = () => {
   padding: 12px 20px;
   background-color: white;
   border-bottom: 1px solid #f0f0f0;
-}
-
-.add-btn {
-  border-radius: 20px;
-  padding: 6px 16px;
-  font-size: 13px;
-  background: #0084ffd7;
-  border: none;
-  transition: all 0.2s;
 }
 
 .add-btn:hover {
