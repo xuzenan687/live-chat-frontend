@@ -2,7 +2,8 @@
 import { useRouter } from 'vue-router'
 import { useChatStore } from '@/stores/chat';
 import { useWebSocketStore } from '@/utils/websocket.js'
-import { onMounted } from 'vue';
+import { onMounted, reactive, ref } from 'vue'
+
 
 const websocket = useWebSocketStore();
 const chatStore = useChatStore();
@@ -25,6 +26,88 @@ onMounted(() => {
   console.log("初始化websocket");
   websocket.initWebSocket(chatStore.currentUser.id);
 })
+
+
+// 修改密码
+// 对话框控制
+const showPasswordDialog = ref(false)
+
+// 表单引用和数据
+const formRef = ref(null)
+const formData = reactive({
+  oldPassword: '',
+  newPassword: '',
+  confirmPassword: ''
+})
+
+// 验证规则
+const rules = reactive({
+  oldPassword: [
+    { required: true, message: '请输入原密码', trigger: 'blur' },
+    { min: 6, max: 20, message: '密码长度为6-20位', trigger: 'blur' }
+  ],
+  newPassword: [
+    { required: true, message: '请输入新密码', trigger: 'blur' },
+    { min: 6, max: 20, message: '密码长度为6-20位', trigger: 'blur' },
+    { 
+      validator: (rule, value) => {
+        if (value && value === formData.oldPassword) {
+          return Promise.reject('新密码不能与原密码相同')
+        }
+        return Promise.resolve()
+      },
+      trigger: 'blur'
+    }
+  ],
+  confirmPassword: [
+    { required: true, message: '请确认新密码', trigger: 'blur' },
+    { 
+      validator: (rule, value) => {
+        if (value && value !== formData.newPassword) {
+          return Promise.reject('两次输入的密码不一致')
+        }
+        return Promise.resolve()
+      },
+      trigger: 'blur'
+    }
+  ]
+})
+//关闭表单
+const closeForm = () => {
+  showPasswordDialog.value = false
+  //重置表单的校验规则-提示信息
+  if (formRef.value){
+    formRef.value.resetFields();
+  }
+}
+
+// 提交表单
+const submitForm = () => {
+  formRef.value.validate(valid => {
+    if (valid) {
+      handlePasswordChange()
+    } else {
+      Message.error('请检查输入的格式是否正确')
+      return false
+    }
+  })
+}
+
+// 处理密码修改逻辑
+const handlePasswordChange = () => {
+  try {
+    // 关闭对话框
+    showPasswordDialog.value = false
+    // 显示成功提示
+    showNotification('成功', '密码修改成功，请使用新密码登录', 'success')
+    // 重置表单
+    formRef.value.resetFields();
+  } catch (error) {
+    showNotification('失败', '密码修改失败，请稍后重试', 'error')
+  }
+}
+
+
 </script>
 <template>
   <div class="chat-app-container">
@@ -41,10 +124,61 @@ onMounted(() => {
       >
         <el-menu-item index="/index"><el-icon><House /></el-icon> 首页</el-menu-item>
         <el-menu-item index="/contact"><el-icon><Phone /></el-icon> 联系人</el-menu-item>
-        <el-menu-item ><el-icon><Edit /></el-icon> 修改密码</el-menu-item>
+        <el-menu-item @click="showPasswordDialog = true"><el-icon><Edit /></el-icon> 修改密码</el-menu-item>
         <el-menu-item @click="logout"><el-icon><SwitchButton /></el-icon> 退出登录</el-menu-item>
       </el-menu>
     </el-header>
+
+    <!-- 修改密码对话框 -->
+    <el-dialog 
+      v-model="showPasswordDialog" 
+      title="修改密码" 
+      width="450px"
+      :close-on-click-modal="false"
+    >
+    <el-form 
+      ref="formRef" 
+      :model="formData" 
+      :rules="rules" 
+      label-width="120px"
+      class="password-form"
+    >
+      <!-- 原密码 -->
+      <el-form-item label="原密码" prop="oldPassword">
+        <el-input 
+          v-model="formData.oldPassword" 
+          type="password" 
+          placeholder="请输入原密码"
+          show-password
+        />
+      </el-form-item>
+      
+      <!-- 新密码 -->
+      <el-form-item label="新密码" prop="newPassword">
+        <el-input 
+          v-model="formData.newPassword" 
+          type="password" 
+          placeholder="请输入新密码"
+          show-password
+        />
+      </el-form-item>
+      
+      <!-- 确认新密码 -->
+      <el-form-item label="确认新密码" prop="confirmPassword">
+        <el-input 
+          v-model="formData.confirmPassword" 
+          type="password" 
+          placeholder="请再次输入新密码"
+          show-password
+        />
+    </el-form-item>
+    </el-form>
+
+    <div class="dialog-footer">
+      <el-button @click="closeForm">取消</el-button>
+      <el-button type="primary" @click="submitForm">确认修改</el-button>
+    </div>
+    </el-dialog>
 
     <!-- 主体布局：侧边栏 + 聊天区 + 信息栏 -->
     <el-container class="main-container">
@@ -151,6 +285,27 @@ onMounted(() => {
 </template>
 
 <style scoped>
+.password-change-wrapper {
+  padding: 20px;
+}
+
+.password-form {
+  padding: 10px 0;
+}
+
+.dialog-footer {
+  display: flex;
+  justify-content: flex-end;
+}
+
+/* 表单验证提示样式 */
+::v-deep .el-form-item__error {
+  font-size: 12px;
+  padding-top: 4px;
+}
+
+
+
 #changePassword{
   color: #333;
 }

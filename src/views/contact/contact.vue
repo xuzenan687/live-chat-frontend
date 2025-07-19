@@ -1,25 +1,26 @@
 <script setup>
 import { ref, computed } from 'vue'
-import { addFriends } from '@/api/friends'
+import defaultAvatar from '@/assets/default-avatar.jpg'
+import { addFriends,lookNewFriend,newFriends,removeFriends } from '@/api/friends'
 import { useChatStore } from '@/stores/chat'
-import { useWebSocketStore } from '@/utils/websocket'
 import { ElMessage } from 'element-plus'
 
-
 const chatStore = useChatStore()
-const websocket = useWebSocketStore()
-
 // 选中的联系人
 const selectedContact = ref(null)
-
-// 添加联系人相关
+// 弹窗
 const showAddDialog = ref(false)
-const newContact = ref({ username: '', online: true })
-const addFormRef = ref(null)
+const showNewFriendDialog = ref(false)
+
+
+
+// 添加好友相关
+const newContact = ref({ username: '', online: true })// 待添加的联系人
 const parties =ref({
   "userId": chatStore.currentUser.id,
   "friendUsername": newContact.value.username
 })
+// 用于判断是否有重复添加
 const checkPartiesChange = () => {
     const currentParties = parties.value;
     const hasChanged = JSON.stringify(currentParties)!== JSON.stringify(previousParties);
@@ -28,11 +29,71 @@ const checkPartiesChange = () => {
     }
     return hasChanged;
 };
+// 添加联系人
+const addContact = async() => {
+  if(!checkPartiesChange()){
+    ElMessage.warning('请勿重复添加')
+    return;
+  }
+  try{
+    const res = await addFriends(parties)
+    if(res.code === 200){
+      ElMessage.success('好友请求发送成功')
+      showAddDialog.value = false
+    }
+  }catch(err){
+    console.log(err)
+    ElMessage.error('好友请求发送失败')
+  }
+}
+
 // 备注相关
 const showRemarkDialogVisible = ref(false)
-const currentRemark = ref({ remark: '' })
-const currentContactId = ref(null) // 记录当前操作的联系人ID
+const currentRemark = ref('')
+const remark = ref('')
 
+//新好友相关
+const newFriendList = ref([])//新朋友列表
+//查看新朋友列表
+const lookupNewFriend = async () =>{
+  try{
+    console.log(chatStore.currentUser.id);
+    const res = await lookNewFriend(chatStore.currentUser.id);
+    console.log(res);
+    if(res.code === 200){
+      newFriendList.value = res.data;
+      showNewFriendDialog.value = true;
+    }else{
+      console.log(res.message);
+    }
+  }catch(err){
+    console.log(err);
+  }
+}
+//同意添加好友
+const handleAgree = async (id) => {
+  try{
+    const res = await newFriends(id)
+    if(res.code === 200){
+      showNewFriendDialog.value = false
+    }
+  }catch(err){
+    console.log(err)
+    ElMessage.error('好友请求发送失败')
+  }
+}
+//拒绝添加好友
+const handleReject = async (id) => {
+  try{
+    const res = await removeFriends(id)
+    if(res.code === 200){
+      showNewFriendDialog.value = false
+    }
+  }catch(err){
+    console.log(err)
+    ElMessage.error('好友请求发送失败')
+  }
+}
 
 // 删除相关
 const showDeleteDialog = ref(false)
@@ -54,23 +115,7 @@ const selectContact = (contact) => {
   console.log('选中联系人：', contact.nickname)
 }
 
-// 添加联系人
-const addContact = async() => {
-  if(!checkPartiesChange()){
-    ElMessage.warning('请勿重复添加')
-    return;
-  }
-  try{
-    const res = await addFriends(parties)
-    if(res.code === 200){
-      ElMessage.success('好友请求发送成功')
-      showAddDialog.value = false
-    }
-  }catch(err){
-    console.log(err)
-    ElMessage.error('好友请求发送失败')
-  }
-}
+
 
 // 显示删除确认
 const showDeleteConfirm = (id) => {
@@ -83,21 +128,17 @@ const confirmDelete = () => {
 }
 
 // 显示备注弹窗
-const showRemarkDialog = (contact) => {
-  currentContactId.value = contact.id
-  currentRemark.value = { remark: contact.remark || '' }
+const showRemarkDialog = () => {
   showRemarkDialogVisible.value = true
 }
 
 // 保存备注
 const saveRemark = () => {
-  const index = contacts.value.findIndex(c => c.id === currentContactId.value)
-  if (index !== -1) {
-    const oldRemark = contacts.value[index].remark
-    contacts.value[index].remark = currentRemark.value.remark
-    showRemarkDialogVisible.value = false
-    ElMessage.success(oldRemark ? '备注已更新' : '备注已保存')
-  }
+  currentRemark.value = remark.value
+}
+
+function formatTime(timeStr) {
+  return new Date(timeStr).toLocaleString();
 }
 </script>
 <template>
@@ -122,14 +163,78 @@ const saveRemark = () => {
 
       <!-- 操作按钮 -->
       <div class="action-buttons">
-        <el-button type="primary" size="small" @click="showAddDialog = true">
+        <el-button type="primary" size="default" @click="showAddDialog = true">
           <el-icon><Plus /></el-icon> 添加联系人
         </el-button>
-        <el-button type="primary" size="small" @click="showNewFriendDialog = true">
+        <el-button type="primary" size="default" @click=lookupNewFriend()>
           <el-icon><Iphone /></el-icon> 新朋友
         </el-button>
       </div>
     </div>
+
+  <!-- 新朋友弹窗 -->
+  <el-dialog 
+  v-model="showNewFriendDialog" 
+  title="新朋友" 
+  width="350px" 
+  :close-on-click-modal="false"
+  >
+  <div class="friend-request-container">
+    <el-card 
+      class="request-card" 
+      shadow="hover" 
+      v-for="(request, index) in newFriendList" 
+      :key="request.id || index"
+    >
+      <template #header>
+        <div class="card-header">
+          <span class="request-time">{{ formatTime(request.createTime) }}</span>
+        </div>
+      </template>
+      
+      <!-- 用户信息 -->
+      <div class="user-info">
+        <img 
+          :src="request.avatar || defaultAvatar" 
+          alt="用户头像" 
+          class="avatar"
+        >
+        <div class="user-detail">
+          <div class="nickname">昵称：{{ request.nickname || '未知用户' }}</div>
+        </div>
+      </div>
+      
+      <!-- 验证消息 -->
+      <div class="verify-message">
+        <span class="message-label">验证消息：</span>
+        <span>{{ request.nickname }}请求加您好友</span>
+      </div>
+      
+      <!-- 操作按钮 -->
+      <div class="action-buttons">
+        <el-button 
+          type="primary" 
+          @click="handleAgree(request.id)"
+        >
+          同意
+        </el-button>
+
+        <el-button 
+          type="danger" 
+          @click="handleReject(request.id)"
+        >
+          拒绝
+        </el-button>
+      </div>
+    </el-card>
+    
+    <!-- 空状态 -->
+    <div class="empty-state" v-if="newFriendList.length === 0">
+      <i class="el-icon-information"></i>
+      <p>暂无新朋友请求</p>
+    </div>
+  </div>
+  </el-dialog>
 
     <!-- 联系人分组 -->
     <div class="contact-groups">
@@ -148,7 +253,7 @@ const saveRemark = () => {
             :class="{ 'selected': selectedContact?.id === contact.id }"
           >
             <div class="avatar-wrapper">
-              <img :src="contact.avatar || `https://picsum.photos/seed/${contact.id}/50/50`" alt="头像" class="avatar">
+              <img :src="contact.avatar || defaultAvatar" alt="头像" class="avatar">
               <span class="online-indicator"></span>
             </div>
             <div class="contact-info">
@@ -164,7 +269,7 @@ const saveRemark = () => {
               <el-tooltip effect="dark" content="编辑备注">
                 <el-icon 
                   class="action-icon edit-icon" 
-                  @click.stop="showRemarkDialog(contact)"
+                  @click.stop="showRemarkDialog()"
                 >
                   <Edit />
                 </el-icon>
@@ -197,12 +302,12 @@ const saveRemark = () => {
             :class="{ 'selected': selectedContact?.id === contact.id }"
           >
             <div class="avatar-wrapper">
-              <img :src="`https://picsum.photos/seed/${contact.id}/50/50`" alt="头像" class="avatar offline-avatar">
+              <img :src="contact.avatar || defaultAvatar" alt="头像" class="avatar offline-avatar">
             </div>
             <div class="contact-info">
               <div class="contact-name">
-                {{ contact.remark || contact.nickname }} <!-- 优先显示备注 -->
-                <template v-if="contact.remark">
+                {{ currentRemark || contact.nickname }} <!-- 优先显示备注 -->
+                <template v-if="currentRemark">
                   <span class="original-name">({{ contact.nickname }})</span>
                 </template>
               </div>
@@ -212,7 +317,7 @@ const saveRemark = () => {
               <el-tooltip effect="dark" content="编辑备注">
                 <el-icon 
                   class="action-icon edit-icon" 
-                  @click.stop="showRemarkDialog(contact)"
+                  @click.stop="showRemarkDialog()"
                 >
                   <Edit />
                 </el-icon>
@@ -233,7 +338,7 @@ const saveRemark = () => {
 
     <!-- 添加联系人弹窗 -->
     <el-dialog v-model="showAddDialog" title="添加联系人" width="350px" class="custom-dialog">
-      <el-form :model="newContact" ref="addFormRef" label-width="80px" class="add-form">
+      <el-form :model="newContact" label-width="80px" class="add-form">
         <el-form-item label="用户id" prop="username" :rules="[{ required: true, message: '请输入用户id', trigger: 'blur' }]">
           <el-input v-model="newContact.username" placeholder="请输入用户id"></el-input>
         </el-form-item>
@@ -246,10 +351,10 @@ const saveRemark = () => {
 
     <!-- 备注弹窗 -->
     <el-dialog v-model="showRemarkDialogVisible" title="设置备注" width="350px" class="custom-dialog">
-      <el-form :model="currentRemark" ref="remarkFormRef" label-width="80px" class="remark-form">
+      <el-form  label-width="80px" class="remark-form">
         <el-form-item label="备注名" prop="remark">
-          <el-input v-model="currentRemark.remark" placeholder="请输入备注名（选填）"></el-input>
-          <div class="remark-hint">提示：不填则显示原姓名</div>
+          <el-input v-model="remark" placeholder="请输入备注名（选填）"></el-input>
+          <div class="remark-hint">提示：不填则显示原昵称</div>
         </el-form-item>
       </el-form>
       <template #footer>
@@ -649,5 +754,145 @@ const saveRemark = () => {
   border-radius: 6px;
   padding: 5px 10px;
   font-size: 12px;
+}
+
+/* 新朋友弹窗整体样式 */
+.friend-request-container {
+  padding: 10px 5px;
+  max-height: 500px; /* 限制高度，超出可滚动 */
+  overflow-y: auto;
+}
+/* 隐藏 WebKit 内核浏览器（Chrome、Safari 等）的滚动条 */
+.friend-request-container::-webkit-scrollbar {
+  display: none; /* 直接隐藏滚动条 */
+}
+
+/* 卡片样式 */
+.request-card {
+  margin-bottom: 12px;
+  border-radius: 8px;
+  border: 1px solid #f0f0f0;
+  transition: all 0.2s ease;
+}
+.request-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+  border-color: #e5e5e5;
+}
+
+/* 卡片头部（时间） */
+.card-header {
+  padding: 8px 15px;
+  color: #999;
+  font-size: 12px;
+  border-bottom: 1px dashed #f0f0f0;
+}
+
+/* 用户信息区域 */
+.user-info {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 15px;
+}
+
+/* 头像样式 */
+.avatar {
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 1px solid #f0f0f0;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.03);
+}
+
+/* 用户详情文字 */
+.user-detail {
+  .nickname {
+    font-size: 15px;
+    font-weight: 500;
+    color: #333;
+    line-height: 1.4;
+  }
+  .username {
+    font-size: 12px;
+    color: #666;
+    margin-top: 2px;
+  }
+}
+
+/* 验证消息区域 */
+.verify-message {
+  padding: 0 15px 12px;
+  font-size: 13px;
+  color: #666;
+  line-height: 1.6;
+  border-top: 1px solid #f7f7f7;
+  margin: 0 15px;
+}
+.message-label {
+  color: #999;
+  margin-right: 4px;
+}
+
+/* 操作按钮区域 */
+.action-buttons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 12px 15px;
+  border-top: 1px solid #f7f7f7;
+  margin-top: 5px;
+}
+.action-buttons .el-button--small {
+  padding: 4px 14px;
+  border-radius: 4px;
+  font-size: 12px;
+}
+.action-buttons .el-button--primary {
+  background-color: #409eff;
+  border-color: #409eff;
+}
+.action-buttons .el-button--danger {
+  background-color: #f56c6c;
+  border-color: #f56c6c;
+}
+
+/* 空状态样式 */
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 60px 20px;
+  color: #999;
+  text-align: center;
+}
+.empty-state .el-icon-information {
+  font-size: 36px;
+  margin-bottom: 15px;
+  color: #ddd;
+}
+.empty-state p {
+  font-size: 14px;
+  margin: 0;
+}
+
+/* 弹窗样式覆盖 */
+::v-deep .el-dialog__body {
+  padding: 10px 20px;
+}
+::v-deep .el-dialog__header {
+  padding: 15px 20px;
+  border-bottom: 1px solid #f5f5f5;
+}
+::v-deep .el-dialog__title {
+  font-size: 16px;
+  color: #333;
+  font-weight: 500;
+}
+::v-deep .el-dialog__footer {
+  padding: 12px 20px;
+  border-top: 1px solid #f5f5f5;
 }
 </style>
