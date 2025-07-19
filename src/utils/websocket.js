@@ -46,20 +46,18 @@ export const useWebSocketStore = defineStore('websocket', () => {
         errorMessage.value = '';
         console.log('WebSocket 连接成功');
       };
-      
       // 消息处理（使用函数式过滤和不可变数据原则）
       websocket.onmessage = (event) => {
         try {
+          console.log('WebSocket 收到消息', event.data);
           const data = JSON.parse(event.data);
           // 消息分类处理（函数式分支逻辑）
           if (data.type === 'group' || data.type === 'friends') {
             // 使用数组过滤实现消息去重（纯函数操作）
-            const isDuplicate = chatStore.history.some(msg => msg.id === data.content.id);
-            if (!isDuplicate) {
-              // 直接添加到历史消息数组（不可变更新）
-              console.log('收到新消息', data.content);
-              chatStore.history = [...chatStore.history, data.content]; // 不可变更新
-            }
+            console.log('收到群聊/私聊消息', data.content);
+            // 直接添加到历史消息数组（不可变更新）
+            console.log('收到新消息', data.content);
+            chatStore.history = [...chatStore.history, data.content];
           } 
           else if (data.type === 'onlineUsers') {
             console.log('收到在线用户列表', data.content);
@@ -107,13 +105,14 @@ export const useWebSocketStore = defineStore('websocket', () => {
   };
 
   // 发送消息（纯函数：只负责发送，不处理状态）
-  const sendMessage = (message) => {
+  const seedMessage = (dataTpye,message) => {
     if (websocket && websocket.readyState === WebSocket.OPEN && message.receiverId === 0) {
       const data = {
-        type: 'group',
+        type: dataTpye,
         content: message
       };
-      websocket.send(JSON.stringify(data)); // 副作用操作
+      console.log('WebSocket 发送消息类型', dataTpye);
+      websocket.send(JSON.stringify(data)); 
       return true; // 返回操作结果（函数式编程）
     } else {
       console.warn('WebSocket 未连接，无法发送消息');
@@ -143,6 +142,7 @@ export const useWebSocketStore = defineStore('websocket', () => {
 
   // 生命周期管理（使用 Vue 组合式 API 的副作用钩子）
   onBeforeUnmount(() => {
+    
     closeWebSocket(); // 组件卸载时清理资源（纯函数调用）
   });
 
@@ -163,7 +163,7 @@ export const useWebSocketStore = defineStore('websocket', () => {
     isConnected,
     unreadCount,
     initWebSocket,
-    sendMessage,
+    seedMessage,
     closeWebSocket
   };
 });

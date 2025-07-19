@@ -36,6 +36,16 @@ const addContact = async() => {
 const showRemarkDialogVisible = ref(false)
 const currentRemark = ref('')
 const remark = ref('')
+// 显示备注弹窗
+const showRemarkDialog = () => {
+  showRemarkDialogVisible.value = true
+}
+
+// 保存备注
+const saveRemark = () => {
+  currentRemark.value = remark.value
+  showRemarkDialogVisible.value = false
+}
 
 //新好友相关
 const newFriendList = ref([])//新朋友列表
@@ -62,6 +72,7 @@ const handleAgree = async (friendId) => {
     const res = await newFriends(chatStore.currentUser.id, friendId)
     if(res.code === 200){
       ElMessage.success("添加成功")
+      chatStore.getFriends()
       showNewFriendDialog.value = false
     }
   }catch(err){
@@ -74,7 +85,7 @@ const handleReject = async (friendId) => {
   try{
     const res = await removeFriends(chatStore.currentUser.id,friendId)
     if(res.code === 200){
-      ElMessage.error("拒绝成功")
+      ElMessage.warning("拒绝成功")
       showNewFriendDialog.value = false
     }
   }catch(err){
@@ -102,30 +113,19 @@ const selectContact = (contact) => {
   selectedContact.value = contact
   console.log('选中联系人：', selectedContact.value)
 }
-
-
-
-// 显示删除确认
+//删除相关
 const showDeleteConfirm = (id) => {
   deleteId.value = id
   showDeleteDialog.value = true
 }
-
 // 确认删除
 const confirmDelete = () => {
-  chatStore.delete(chatStore.currentChat.id, deleteId.value);
+  console.log('确认删除：',chatStore.currentUser.id, deleteId.value)
+  chatStore.deletePerson(chatStore.currentUser.id, deleteId.value);
   showDeleteDialog.value = false
 }
 
-// 显示备注弹窗
-const showRemarkDialog = () => {
-  showRemarkDialogVisible.value = true
-}
 
-// 保存备注
-const saveRemark = () => {
-  currentRemark.value = remark.value
-}
 
 function formatTime(timeStr) {
   return new Date(timeStr).toLocaleString();
@@ -253,7 +253,7 @@ function formatTime(timeStr) {
                   <span class="original-name">({{ contact.nickname }})</span>
                 </template>
               </div>
-              <div class="contact-meta">{{ contact.nickname }}</div>
+              <div class="contact-meta">双击进入聊天</div>
             </div>
             <div class="contact-actions">
               <el-tooltip effect="dark" content="编辑备注">

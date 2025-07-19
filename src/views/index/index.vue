@@ -1,4 +1,5 @@
 <script setup>
+import defaultAvatar from '@/assets/default-avatar.jpg'
 import { ref, onMounted ,nextTick ,watch ,computed } from 'vue'
 import { useChatStore } from '@/stores/chat';
 import { useWebSocketStore } from '@/utils/websocket.js'
@@ -24,9 +25,12 @@ const scrollToBottom = async () => {
 };
 
 //如果history变化，调用scrollToBottom
-watch(chatStore.history, () => {
-  scrollToBottom();
-});
+watch(
+  () => chatStore.history.length,
+  () => {
+    scrollToBottom(); // 消息数量变化时滚动到底部
+  }
+);
 onMounted(() => {
   if (!chatStore.currentUser || !chatStore.currentUser.id) {
   console.error('用户信息异常，请重新登录');
@@ -48,7 +52,7 @@ function formatTime(timeStr) {
 async function handleSeed() {
   console.log('seed:', message.value);
   if(message.value.trim() === ''){  return; }
-  websocket.seedMessage({
+  websocket.seedMessage('group',{
     senderId: chatStore.currentUser.id,
     receiverId: 0,
     content: message.value
@@ -59,9 +63,6 @@ async function handleSeed() {
   scrollToBottom();
 }
 
-function insertLink(){
-  alert('插入链接')
-}
 
 
 
@@ -86,7 +87,7 @@ function insertLink(){
     >
       <div class="message-wrapper" :class="{ 'own-message': msg.senderId === chatStore.currentUser.id }">
         <div class="avatar">
-          <img :src="msg.avatar">
+          <img :src="msg.avatar || defaultAvatar">
         </div>
         <div class="message-content">
           <div class="nickname">{{ msg.nickname }}</div>

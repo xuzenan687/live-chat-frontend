@@ -3,6 +3,7 @@ import defaultAvatar from '@/assets/default-avatar.jpg'
 import { useRouter } from 'vue-router'
 import { useChatStore } from '@/stores/chat';
 import { useWebSocketStore } from '@/utils/websocket.js'
+import { modifyPassword,logoutApi} from '@/api/login.js'
 import { onMounted, reactive, ref } from 'vue'
 
 
@@ -12,10 +13,18 @@ const router = useRouter();
 const returnMain = () => router.push({path:'/index'})
 
 //退出登录
-function logout(){
-  localStorage.removeItem('user');
-  websocket.closeWebSocket();
-  router.push({path:'/login'});
+async function  logout (){
+  try{
+    const res = await logoutApi(chatStore.currentUser.id);
+    if(res.code === 200){
+      console.log("退出登录成功");
+    }
+    localStorage.removeItem('user');
+    websocket.closeWebSocket();
+    router.push({path:'/login'});
+  }catch(error){    
+    console.log(error);
+  }
 }
 onMounted(() => {
   console.log(chatStore.currentUser);
@@ -29,13 +38,13 @@ onMounted(() => {
 })
 
 
-// 修改密码
 // 对话框控制
 const showPasswordDialog = ref(false)
 
 // 表单引用和数据
 const formRef = ref(null)
 const formData = reactive({
+  id: chatStore.currentUser.id,
   oldPassword: '',
   newPassword: '',
   confirmPassword: ''
@@ -95,14 +104,23 @@ const submitForm = () => {
 }
 
 // 处理密码修改逻辑
-const handlePasswordChange = () => {
+const handlePasswordChange = async () => {
   try {
-    // 关闭对话框
+    // 发送修改密码请求
+    const res = await modifyPassword(formData);
+    if(res.code === 200){
+      console.log("密码修改成功");
+      // 关闭对话框
     showPasswordDialog.value = false
     // 显示成功提示
     showNotification('成功', '密码修改成功，请使用新密码登录', 'success')
     // 重置表单
     formRef.value.resetFields();
+    // 退出登录
+    logout();
+    }else{
+        showNotification('失败', '密码修改失败，请稍后重试', 'error')
+    }
   } catch (error) {
     showNotification('失败', '密码修改失败，请稍后重试', 'error')
   }
@@ -125,9 +143,26 @@ const handlePasswordChange = () => {
       >
         <el-menu-item index="/index"><el-icon><House /></el-icon> 首页</el-menu-item>
         <el-menu-item index="/contact"><el-icon><Phone /></el-icon> 联系人</el-menu-item>
-        <el-menu-item @click="showPasswordDialog = true"><el-icon><Edit /></el-icon> 修改密码</el-menu-item>
-        <el-menu-item @click="logout"><el-icon><SwitchButton /></el-icon> 退出登录</el-menu-item>
+        <div class="user-info" id="userInfo">
+          <div class="avatar">
+            <el-avatar :size="40" :src="chatStore.currentUser.avatar || defaultAvatar" />
+          </div>
+          <div class="nickname">{{ chatStore.currentUser.nickname }}</div>
+            <el-dropdown>
+              <span class="el-dropdown-link">
+               <el-icon><ArrowDownBold /></el-icon>
+              </span>
+              <template #dropdown>
+                <el-dropdown-menu>
+                  <el-dropdown-item><el-icon><EditPen /></el-icon>修改资料</el-dropdown-item>
+                  <el-dropdown-item divided @click="showPasswordDialog = true"><el-icon><Edit /></el-icon>修改密码</el-dropdown-item>
+                  <el-dropdown-item divided @click="logout"><el-icon><SwitchButton /></el-icon>退出登录</el-dropdown-item>
+                </el-dropdown-menu>
+              </template>
+            </el-dropdown>
+        </div>
       </el-menu>
+        
     </el-header>
 
     <!-- 修改密码对话框 -->
@@ -286,6 +321,37 @@ const handlePasswordChange = () => {
 </template>
 
 <style scoped>
+.el-dropdown-link{
+  color: #ffffff;
+  font-size: 16px;
+  margin: 0 10px;
+}
+.user-info {
+  display: flex;
+  align-items: center;
+  cursor: pointer; 
+  margin-left: 10px;
+}
+.avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  margin-right: 10px;
+  border: 1px solid #ccc;
+  background-color: #ecf0f1;
+  background-size: cover;
+  background-position: center;
+}
+
+.nickname {
+  margin-right: 10px;
+  white-space: nowrap; /* 防止昵称换行 */
+  overflow: hidden; /* 超出部分隐藏 */
+  text-overflow: ellipsis; /* 超出部分显示省略号 */
+  max-width: 100px; /* 限制昵称最大宽度 */
+}
+
+
 .password-change-wrapper {
   padding: 20px;
 }

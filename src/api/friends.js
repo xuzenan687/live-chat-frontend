@@ -16,5 +16,5 @@ export function removeFriends(userId, friendId) {
   return request.post("/friends/reject", { userId, friendId });
 }
 export function deleteFriend(userId, friendId) {
-  return request.delete("/friends/delete", { userId, friendId });
+  return request.post("/friends/delete", { userId, friendId });
 }
