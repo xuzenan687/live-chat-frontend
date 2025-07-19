@@ -20,7 +20,7 @@ const scrollToBottom = async () => {
     chatScrollbar.value.scrollTop = chatScrollbar.value.scrollHeight;
     console.log(chatScrollbar.value.scrollTop);
     }
-  }, 100); // 延迟 1 秒
+  }, 500); // 延迟 1 秒
 };
 
 //如果history变化，调用scrollToBottom

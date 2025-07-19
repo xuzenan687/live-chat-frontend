@@ -4,10 +4,10 @@ import defaultAvatar from '@/assets/default-avatar.jpg'
 import { addFriends,lookNewFriend,newFriends,removeFriends } from '@/api/friends'
 import { useChatStore } from '@/stores/chat'
 import { ElMessage } from 'element-plus'
-
 const chatStore = useChatStore()
 // 选中的联系人
 const selectedContact = ref(null)
+
 // 弹窗
 const showAddDialog = ref(false)
 const showNewFriendDialog = ref(false)
@@ -15,31 +15,16 @@ const showNewFriendDialog = ref(false)
 
 
 // 添加好友相关
-const newContact = ref({ username: '', online: true })// 待添加的联系人
-const parties =ref({
-  "userId": chatStore.currentUser.id,
-  "friendUsername": newContact.value.username
-})
-// 用于判断是否有重复添加
-const checkPartiesChange = () => {
-    const currentParties = parties.value;
-    const hasChanged = JSON.stringify(currentParties)!== JSON.stringify(previousParties);
-    if (hasChanged) {
-        previousParties = {...currentParties };
-    }
-    return hasChanged;
-};
+const newContactusername = ref('')// 待添加的联系人
 // 添加联系人
 const addContact = async() => {
-  if(!checkPartiesChange()){
-    ElMessage.warning('请勿重复添加')
-    return;
-  }
   try{
-    const res = await addFriends(parties)
+    console.log(chatStore.currentUser.id,newContactusername.value)
+    const res = await addFriends(chatStore.currentUser.id,newContactusername.value)
     if(res.code === 200){
       ElMessage.success('好友请求发送成功')
       showAddDialog.value = false
+      //重置表单的校验规则-提示信息
     }
   }catch(err){
     console.log(err)
@@ -71,10 +56,12 @@ const lookupNewFriend = async () =>{
   }
 }
 //同意添加好友
-const handleAgree = async (id) => {
+const handleAgree = async (friendId) => {
   try{
-    const res = await newFriends(id)
+    console.log(chatStore.currentUser.id, friendId);
+    const res = await newFriends(chatStore.currentUser.id, friendId)
     if(res.code === 200){
+      ElMessage.success("添加成功")
       showNewFriendDialog.value = false
     }
   }catch(err){
@@ -83,10 +70,11 @@ const handleAgree = async (id) => {
   }
 }
 //拒绝添加好友
-const handleReject = async (id) => {
+const handleReject = async (friendId) => {
   try{
-    const res = await removeFriends(id)
+    const res = await removeFriends(chatStore.currentUser.id,friendId)
     if(res.code === 200){
+      ElMessage.error("拒绝成功")
       showNewFriendDialog.value = false
     }
   }catch(err){
@@ -112,7 +100,7 @@ const offlineContacts = computed(() =>
 // 选择联系人
 const selectContact = (contact) => {
   selectedContact.value = contact
-  console.log('选中联系人：', contact.nickname)
+  console.log('选中联系人：', selectedContact.value)
 }
 
 
@@ -125,6 +113,8 @@ const showDeleteConfirm = (id) => {
 
 // 确认删除
 const confirmDelete = () => {
+  chatStore.delete(chatStore.currentChat.id, deleteId.value);
+  showDeleteDialog.value = false
 }
 
 // 显示备注弹窗
@@ -338,9 +328,9 @@ function formatTime(timeStr) {
 
     <!-- 添加联系人弹窗 -->
     <el-dialog v-model="showAddDialog" title="添加联系人" width="350px" class="custom-dialog">
-      <el-form :model="newContact" label-width="80px" class="add-form">
+      <el-form :model="newContactusername" label-width="80px" class="add-form">
         <el-form-item label="用户id" prop="username" :rules="[{ required: true, message: '请输入用户id', trigger: 'blur' }]">
-          <el-input v-model="newContact.username" placeholder="请输入用户id"></el-input>
+          <el-input v-model="newContactusername" placeholder="请输入用户id"></el-input>
         </el-form-item>
       </el-form>
       <template #footer>
@@ -879,19 +869,19 @@ function formatTime(timeStr) {
 }
 
 /* 弹窗样式覆盖 */
-::v-deep .el-dialog__body {
+:deep(.el-dialog__body) {
   padding: 10px 20px;
 }
-::v-deep .el-dialog__header {
+:deep(l-dialog__header) {
   padding: 15px 20px;
   border-bottom: 1px solid #f5f5f5;
 }
-::v-deep .el-dialog__title {
+:deep(l-dialog__title) {
   font-size: 16px;
   color: #333;
   font-weight: 500;
 }
-::v-deep .el-dialog__footer {
+:deep(l-dialog__footer) {
   padding: 12px 20px;
   border-top: 1px solid #f5f5f5;
 }

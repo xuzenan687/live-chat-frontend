@@ -1,7 +1,8 @@
 import { defineStore } from 'pinia';
 import { queryAll } from '@/api/index';
-import { Friendslist } from '@/api/friends';
+import { Friendslist,deleteFriend } from '@/api/friends';
 import { ref } from 'vue';
+import { ElMessage } from 'element-plus'
 
 export const useChatStore = defineStore('chat', () => {
   // 状态定义
@@ -44,6 +45,20 @@ export const useChatStore = defineStore('chat', () => {
       console.error('网络错误:', errorMessage.value);
     }
   }
+  const deletePerson = async (userId, friendId) => {
+    try{
+    const res= await deleteFriend(userId, friendId);
+    if(res.code === 200){
+      ElMessage.success('删除成功')
+      getFriends()
+    }else{
+      ElMessage.error('删除失败')
+    }
+    }catch(err){
+      console.log(err)
+      ElMessage.error('删除失败')
+    }
+  }
 
   return {
     history,
@@ -51,6 +66,7 @@ export const useChatStore = defineStore('chat', () => {
     search,
     errorMessage,
     filteredContacts,
-    getFriends
-  };
+    getFriends,
+    deletePerson
+  }
 });

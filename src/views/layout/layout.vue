@@ -1,4 +1,5 @@
 <script setup>
+import defaultAvatar from '@/assets/default-avatar.jpg'
 import { useRouter } from 'vue-router'
 import { useChatStore } from '@/stores/chat';
 import { useWebSocketStore } from '@/utils/websocket.js'
@@ -272,7 +273,7 @@ const handlePasswordChange = () => {
           <div class="member-list" v-for="(user, index) in websocket.onlineUserList" :key="user.id || index">
             <span class="group-number">
                 <div class="contact-avatar">
-                  <img :src="user.avatar" class="el-avatar el-avatar--circle">
+                  <img :src="user.avatar || defaultAvatar" class="el-avatar el-avatar--circle">
                 </div>
                 <div class="session-info">
                   <div class="session-name">{{ user.nickname }}</div>

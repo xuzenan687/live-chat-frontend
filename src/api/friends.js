@@ -1,7 +1,7 @@
 import request from "@/utils/request";
 
-export function addFriends(addFriendDTO) {
-  return request.post("/friends/add", addFriendDTO);
+export function addFriends(userId, friendUsername) {
+  return request.post("/friends/add", {userId,friendUsername});
 }
 export function Friendslist(id) {
   return request.get(`/friends/list/${id}`);
@@ -9,9 +9,12 @@ export function Friendslist(id) {
 export function lookNewFriend(id) {
   return request.get(`/friends/require/${id}`);
 }
-export function newFriends(id) {
-  return request.post("/friends/approve", id);
+export function newFriends(userId, friendId) {
+  return request.post("/friends/approve", { userId, friendId });
 }
-export function removeFriends(id) {
-  return request.post("/friends/reject", id);
+export function removeFriends(userId, friendId) {
+  return request.post("/friends/reject", { userId, friendId });
+}
+export function deleteFriend(userId, friendId) {
+  return request.delete("/friends/delete", { userId, friendId });
 }
