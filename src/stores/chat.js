@@ -1,10 +1,12 @@
 import { defineStore } from 'pinia';
 import { queryAll } from '@/api/index';
+import { Friendslist } from '@/api/friends';
 import { ref } from 'vue';
 
 export const useChatStore = defineStore('chat', () => {
   // 状态定义
   const history = ref([]);
+  const filteredContacts = ref([]);
   const currentUser = ref(JSON.parse(localStorage.getItem('user')) || {});
   const errorMessage = ref(''); // 新增：错误信息
   // 异步搜索方法
@@ -24,11 +26,31 @@ export const useChatStore = defineStore('chat', () => {
       console.error('网络错误:', errorMessage.value);
     }
   }
+  const getFriends = async () => {
+    errorMessage.value = ''; //清空错误信息
+    try {
+      console.log("当前用户id:",currentUser.value.id);
+      const res = await Friendslist(currentUser.value.id);
+      console.log(res);
+      if (res.code === 200) {
+        console.log('好友列表:',res);
+        filteredContacts.value = res.data;
+      } else {
+        errorMessage.value = res.message || '请求失败';
+        console.error('API错误:', errorMessage.value);
+      }
+    } catch (error) {
+      errorMessage.value = error.message || '网络错误';
+      console.error('网络错误:', errorMessage.value);
+    }
+  }
 
   return {
     history,
     currentUser,
     search,
-    errorMessage
+    errorMessage,
+    filteredContacts,
+    getFriends
   };
 });

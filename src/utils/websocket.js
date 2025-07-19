@@ -51,16 +51,18 @@ export const useWebSocketStore = defineStore('websocket', () => {
       websocket.onmessage = (event) => {
         try {
           const data = JSON.parse(event.data);
-          
           // 消息分类处理（函数式分支逻辑）
           if (data.type === 'group' || data.type === 'friends') {
             // 使用数组过滤实现消息去重（纯函数操作）
             const isDuplicate = chatStore.history.some(msg => msg.id === data.content.id);
             if (!isDuplicate) {
+              // 直接添加到历史消息数组（不可变更新）
+              console.log('收到新消息', data.content);
               chatStore.history = [...chatStore.history, data.content]; // 不可变更新
             }
           } 
           else if (data.type === 'onlineUsers') {
+            console.log('收到在线用户列表', data.content);
             // 直接替换在线用户列表（纯函数更新）
             onlineUserList.value = data.content;
           }

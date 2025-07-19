@@ -1,68 +1,75 @@
 <script setup>
 import { ref, computed } from 'vue'
+import { addFriends } from '@/api/friends'
+import { useChatStore } from '@/stores/chat'
+import { useWebSocketStore } from '@/utils/websocket'
+import { ElMessage } from 'element-plus'
 
-// 原始联系人数据（新增remark字段存储备注）
-const contacts = ref([])
+
+const chatStore = useChatStore()
+const websocket = useWebSocketStore()
 
 // 选中的联系人
 const selectedContact = ref(null)
 
 // 添加联系人相关
 const showAddDialog = ref(false)
-const newContact = ref({ name: '', online: true })
+const newContact = ref({ username: '', online: true })
 const addFormRef = ref(null)
-
+const parties =ref({
+  "userId": chatStore.currentUser.id,
+  "friendUsername": newContact.value.username
+})
+const checkPartiesChange = () => {
+    const currentParties = parties.value;
+    const hasChanged = JSON.stringify(currentParties)!== JSON.stringify(previousParties);
+    if (hasChanged) {
+        previousParties = {...currentParties };
+    }
+    return hasChanged;
+};
 // 备注相关
 const showRemarkDialogVisible = ref(false)
 const currentRemark = ref({ remark: '' })
 const currentContactId = ref(null) // 记录当前操作的联系人ID
 
+
 // 删除相关
 const showDeleteDialog = ref(false)
 const deleteId = ref(null) // 待删除的联系人ID
-
+// 全部联系人
+const contacts = computed(() => chatStore.filteredContacts || [])
 // 在线联系人
-const onlineContacts = computed(() => {
-  if(contacts.value.status === 1){
-    return filteredContacts.value;
-  }
-})
-
+const onlineContacts = computed(() => 
+  (chatStore.filteredContacts || []).filter(c => c.status === 1)
+)
 // 离线联系人
-const offlineContacts = computed(() => {
-  if(contacts.value.status === 0){
-    return filteredContacts.value;
-  }
-})
+const offlineContacts = computed(() => 
+  (chatStore.filteredContacts || []).filter(c => c.status === 0)
+)
 
 // 选择联系人
 const selectContact = (contact) => {
   selectedContact.value = contact
-  console.log('选中联系人：', contact.name)
+  console.log('选中联系人：', contact.nickname)
 }
 
 // 添加联系人
-const addContact = () => {
-  addFormRef.value.validate((valid) => {
-    if (valid) {
-      // 生成唯一ID（实际项目中可由后端生成）
-      const newId = Math.max(...contacts.value.map(c => c.id), 0) + 1
-      // 构建新联系人对象
-      const contact = {
-        id: newId,
-        name: newContact.name,
-        online: newContact.online,
-        lastActive: newContact.online ? '刚刚在线' : '未知',
-        remark: ''
-      }
-      // 添加到列表
-      contacts.value.push(contact)
-      // 重置表单
-      newContact.value = { name: '', online: true }
+const addContact = async() => {
+  if(!checkPartiesChange()){
+    ElMessage.warning('请勿重复添加')
+    return;
+  }
+  try{
+    const res = await addFriends(parties)
+    if(res.code === 200){
+      ElMessage.success('好友请求发送成功')
       showAddDialog.value = false
-      ElMessage.success('添加成功')
     }
-  })
+  }catch(err){
+    console.log(err)
+    ElMessage.error('好友请求发送失败')
+  }
 }
 
 // 显示删除确认
@@ -73,17 +80,6 @@ const showDeleteConfirm = (id) => {
 
 // 确认删除
 const confirmDelete = () => {
-  const index = contacts.value.findIndex(c => c.id === deleteId.value)
-  if (index !== -1) {
-    const deletedName = contacts.value[index].remark || contacts.value[index].name
-    contacts.value.splice(index, 1)
-    // 如果删除的是选中的联系人，清空选中状态
-    if (selectedContact.value?.id === deleteId.value) {
-      selectedContact.value = null
-    }
-    showDeleteDialog.value = false
-    ElMessage.success(`已删除 ${deletedName}`)
-  }
 }
 
 // 显示备注弹窗
@@ -152,17 +148,17 @@ const saveRemark = () => {
             :class="{ 'selected': selectedContact?.id === contact.id }"
           >
             <div class="avatar-wrapper">
-              <img :src="`https://picsum.photos/seed/${contact.id}/50/50`" alt="头像" class="avatar">
+              <img :src="contact.avatar || `https://picsum.photos/seed/${contact.id}/50/50`" alt="头像" class="avatar">
               <span class="online-indicator"></span>
             </div>
             <div class="contact-info">
               <div class="contact-name">
-                {{ contact.remark || contact.name }} <!-- 优先显示备注 -->
-                <template v-if="contact.remark">
-                  <span class="original-name">({{ contact.name }})</span>
+                {{ currentRemark || contact.nickname }} <!-- 优先显示备注 -->
+                <template v-if="currentRemark">
+                  <span class="original-name">({{ contact.nickname }})</span>
                 </template>
               </div>
-              <div class="contact-meta">{{ contact.lastActive }}</div>
+              <div class="contact-meta">{{ contact.nickname }}</div>
             </div>
             <div class="contact-actions">
               <el-tooltip effect="dark" content="编辑备注">
@@ -205,12 +201,12 @@ const saveRemark = () => {
             </div>
             <div class="contact-info">
               <div class="contact-name">
-                {{ contact.remark || contact.name }} <!-- 优先显示备注 -->
+                {{ contact.remark || contact.nickname }} <!-- 优先显示备注 -->
                 <template v-if="contact.remark">
-                  <span class="original-name">({{ contact.name }})</span>
+                  <span class="original-name">({{ contact.nickname }})</span>
                 </template>
               </div>
-              <div class="contact-meta">{{ contact.lastActive }}</div>
+              <div class="contact-meta">{{ contact.nickname }}</div>
             </div>
             <div class="contact-actions">
               <el-tooltip effect="dark" content="编辑备注">
@@ -238,8 +234,8 @@ const saveRemark = () => {
     <!-- 添加联系人弹窗 -->
     <el-dialog v-model="showAddDialog" title="添加联系人" width="350px" class="custom-dialog">
       <el-form :model="newContact" ref="addFormRef" label-width="80px" class="add-form">
-        <el-form-item label="姓名" prop="name" :rules="[{ required: true, message: '请输入姓名', trigger: 'blur' }]">
-          <el-input v-model="newContact.name" placeholder="请输入联系人姓名"></el-input>
+        <el-form-item label="用户id" prop="username" :rules="[{ required: true, message: '请输入用户id', trigger: 'blur' }]">
+          <el-input v-model="newContact.username" placeholder="请输入用户id"></el-input>
         </el-form-item>
       </el-form>
       <template #footer>

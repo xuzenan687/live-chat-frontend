@@ -20,8 +20,10 @@ onMounted(() => {
   if(chatStore.currentUser.id === null){
     router.push({path:'/login'});
   }
-  console.log("websocket init");
-  websocket.initWebSocket();
+  console.log("获取好友列表");
+  chatStore.getFriends();
+  console.log("初始化websocket");
+  websocket.initWebSocket(chatStore.currentUser.id);
 })
 </script>
 <template>
