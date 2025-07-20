@@ -57,7 +57,10 @@ function formatTime(timeStr) {
   <div class="chat-header">
     <div class="chat-title">
       <span>{{websocket.selectedContact.nickname}}</span>
-      <span class="online-info"><span class="online-count"></span>在线</span>
+      <span class="online-info" :class="{ online: websocket.selectedContact.status === 1 }">
+        <!-- 动态显示“在线”或“离线” -->
+        {{ websocket.selectedContact.status === 1 ? '在线' : '离线' }}
+      </span>
     </div>
   </div>
 
@@ -133,19 +136,22 @@ function formatTime(timeStr) {
   position: relative;
   padding-left: 15px; /* 为绿色点留出空间 */
 }
-
+/* 离线状态（灰色点） */
 .online-info::before {
-    content: '';
-    position: absolute;
-    left: 0;
-    top: 50%;
-    transform: translateY(-50%);
-    width: 8px;
-    height: 8px;
-    background-color: rgb(20, 195, 20);
-    border-radius: 50%; /* 使点为圆形 */
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 8px;
+  height: 8px;
+  background-color: #888; /* 灰色 */
+  border-radius: 50%; /* 圆形 */
 }
-
+/* 在线状态（绿色点） */
+.online-info.online::before {
+  background-color: rgb(20, 195, 20); /* 绿色 */
+}
 /* 底部输入框：固定在底部，不滚动 */
 .chat-input-area {
   height: 60px;
