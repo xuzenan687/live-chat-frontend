@@ -5,6 +5,7 @@ import { useChatStore } from '@/stores/chat';
 import { useWebSocketStore } from '@/utils/websocket.js'
 import { modifyPassword,logoutApi} from '@/api/login.js'
 import { onMounted, reactive, ref } from 'vue'
+import { ElMessage } from 'element-plus';
 
 
 const websocket = useWebSocketStore();
@@ -97,7 +98,7 @@ const submitForm = () => {
     if (valid) {
       handlePasswordChange()
     } else {
-      Message.error('请检查输入的格式是否正确')
+      ElMessage.error('请检查输入的格式是否正确')
       return false
     }
   })
@@ -109,23 +110,27 @@ const handlePasswordChange = async () => {
     // 发送修改密码请求
     const res = await modifyPassword(formData);
     if(res.code === 200){
-      console.log("密码修改成功");
+      ElMessage.success('密码修改成功，请重新登录')
       // 关闭对话框
-    showPasswordDialog.value = false
-    // 显示成功提示
-    showNotification('成功', '密码修改成功，请使用新密码登录', 'success')
-    // 重置表单
-    formRef.value.resetFields();
-    // 退出登录
-    logout();
+       showPasswordDialog.value = false
+      // 重置表单
+      if (formRef.value){
+      formRef.value.resetFields();
+      }
+      console.log("退出登录");
+      // 退出登录
+      logout();
     }else{
         showNotification('失败', '密码修改失败，请稍后重试', 'error')
     }
   } catch (error) {
-    showNotification('失败', '密码修改失败，请稍后重试', 'error')
+    ElMessage.error("密码错误，请重新输入")
+    // 重置表单
+    if (formRef.value){
+    formRef.value.resetFields();
+    }
   }
 }
-
 
 </script>
 <template>
@@ -293,7 +298,7 @@ const handlePasswordChange = async () => {
           </div>
           <div class="meta-item">
             <span>成员数量</span>
-            <span>50人</span>
+            <span>{{  websocket.onlineCount }}人</span>
           </div>
           <div class="meta-item">
             <span>在线成员</span>

@@ -25,8 +25,8 @@ const handleLogin = async () => {
       ElMessage.error("登陆失败")
     }
   } catch (error) {
-    // 处理登录失败
-    alert('登录失败: ' + error.message)
+    // 登录失败
+      ElMessage.error("登陆失败"+error)
   }
 }
 </script>

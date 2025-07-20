@@ -8,6 +8,8 @@ export const useWebSocketStore = defineStore('websocket', () => {
   const chatStore = useChatStore();
   // 状态管理（使用函数式编程思想：不可变数据 + 纯函数）
   const onlineUserList = ref([]);        // 在线用户列表
+
+  const onlineCount =ref(0);           // 在线人数
   const connectionStatus = ref('disconnected'); // 连接状态：disconnected, connecting, connected, error
   const errorMessage = ref('');       // 错误信息
   const reconnectCount = ref(0);      // 重连尝试次数
@@ -63,6 +65,10 @@ export const useWebSocketStore = defineStore('websocket', () => {
             console.log('收到在线用户列表', data.content);
             // 直接替换在线用户列表（纯函数更新）
             onlineUserList.value = data.content;
+          }else if(data.type === 'onlineCount'){
+            console.log('收到在线人数', data.content);
+            // 直接更新在线人数（纯函数更新）
+            onlineCount.value = data.content;
           }
         } catch (parseError) {
           console.error('解析消息失败', parseError);
@@ -164,6 +170,7 @@ export const useWebSocketStore = defineStore('websocket', () => {
     unreadCount,
     initWebSocket,
     seedMessage,
-    closeWebSocket
+    closeWebSocket,
+    onlineCount
   };
 });
