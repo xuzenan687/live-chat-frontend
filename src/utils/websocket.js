@@ -6,9 +6,10 @@ import { ref, computed, onBeforeUnmount } from 'vue';
 export const useWebSocketStore = defineStore('websocket', () => {
   // 依赖其他 Store（函数式编程：依赖注入）
   const chatStore = useChatStore();
+  // 选中的联系人
+const selectedContact = ref(null);
   // 状态管理（使用函数式编程思想：不可变数据 + 纯函数）
   const onlineUserList = ref([]);        // 在线用户列表
-
   const onlineCount =ref(0);           // 在线人数
   const connectionStatus = ref('disconnected'); // 连接状态：disconnected, connecting, connected, error
   const errorMessage = ref('');       // 错误信息
@@ -54,7 +55,7 @@ export const useWebSocketStore = defineStore('websocket', () => {
           console.log('WebSocket 收到消息', event.data);
           const data = JSON.parse(event.data);
           // 消息分类处理（函数式分支逻辑）
-          if (data.type === 'group' || data.type === 'friends') {
+          if (data.type === 'group' || data.type === 'p2pchat') {
             // 使用数组过滤实现消息去重（纯函数操作）
             console.log('收到群聊/私聊消息', data.content);
             // 直接添加到历史消息数组（不可变更新）
@@ -171,6 +172,7 @@ export const useWebSocketStore = defineStore('websocket', () => {
     initWebSocket,
     seedMessage,
     closeWebSocket,
-    onlineCount
+    onlineCount,
+    selectedContact
   };
 });

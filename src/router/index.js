@@ -4,6 +4,7 @@ import register from '@/views/register/register.vue'
 import ContactView from '@/views/contact/contact.vue'
 import IndexView from '@/views/index/index.vue'
 import LayoutView from '@/views/layout/layout.vue'
+import P2pchatView from '@/views/p2pchat/p2pchat.vue'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -18,6 +19,7 @@ const router = createRouter({
       children: [ 
         {path: 'index', name: 'index', component: IndexView},    
         {path: 'contact', name: 'contact',component: ContactView},
+        {path: 'p2pchat', name: 'p2pchat',component: P2pchatView}
       ]
     },
     {

@@ -3,10 +3,11 @@ import { ref, computed } from 'vue'
 import defaultAvatar from '@/assets/default-avatar.jpg'
 import { addFriends,lookNewFriend,newFriends,removeFriends } from '@/api/friends'
 import { useChatStore } from '@/stores/chat'
+import { useWebSocketStore } from '@/utils/websocket.js'
 import { ElMessage } from 'element-plus'
 const chatStore = useChatStore()
-// 选中的联系人
-const selectedContact = ref(null)
+const websocket = useWebSocketStore()
+
 
 // 弹窗
 const showAddDialog = ref(false)
@@ -110,8 +111,9 @@ const offlineContacts = computed(() =>
 
 // 选择联系人
 const selectContact = (contact) => {
-  selectedContact.value = contact
-  console.log('选中联系人：', selectedContact.value)
+  websocket.selectedContact = contact
+  ElMessage.success('已选中联系人：' + contact.nickname)
+  console.log('选中联系人：', WebSocket.selectedContact)
 }
 //删除相关
 const showDeleteConfirm = (id) => {

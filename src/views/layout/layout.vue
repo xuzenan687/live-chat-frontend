@@ -12,6 +12,7 @@ const websocket = useWebSocketStore();
 const chatStore = useChatStore();
 const router = useRouter();
 const returnMain = () => router.push({path:'/index'})
+const returnP2pchat = () => router.push({path:'/p2pchat'})
 
 //退出登录
 async function  logout (){
@@ -131,7 +132,11 @@ const handlePasswordChange = async () => {
     }
   }
 }
-
+const selectContact = (contact) => {
+  websocket.selectedContact = contact
+  console.log('选中联系人：', WebSocket.selectedContact)
+  returnP2pchat()
+}
 </script>
 <template>
   <div class="chat-app-container">
@@ -237,37 +242,27 @@ const handlePasswordChange = async () => {
         <div class="session-list">
           <div class="session-group">
             <div class="group-title">活跃</div>
-            <div class="session-item active">
+            <div class="session-item active" @click="returnMain">
               <div class="contact-avatar">
-                <img src="https://picsum.photos/id/64/200/200" alt="技术讨论群头像" class="el-avatar el-avatar--circle">
+                <img src="https://picsum.photos/id/65/200/200" alt="技术讨论群头像" class="el-avatar el-avatar--circle">
               </div>
               <div class="session-info">
                 <div class="session-name">技术讨论群</div>
                 <div class="session-last-msg">最新消息预览</div>
               </div>
-              <div class="unread-count">3</div>
             </div>
           </div>
           <div class="session-group">
             <div class="group-title">最近</div>
-            <div class="session-item">
+            <div class="session-item" v-for="contact in chatStore.filteredContacts" :key="contact.id" @click="selectContact(contact)">
               <div class="contact-avatar">
-                <img src="https://picsum.photos/id/65/200/200" alt="王五头像" class="el-avatar el-avatar--circle">
+                <img :src="contact.avatar || defaultAvatar" class="el-avatar el-avatar--circle">
               </div>
               <div class="session-info">
-                <div class="session-name">王五</div>
-                <div class="session-last-msg">消息预览</div>
-              </div>
-              <div class="unread-count">1</div>
-            </div>
-            <div class="session-item">
-              <div class="contact-avatar">
-                <img src="https://picsum.photos/id/66/200/200" alt="赵六头像" class="el-avatar el-avatar--circle">
-              </div>
-              <div class="session-info">
-                <div class="session-name">赵六</div>
+                <div class="session-name">{{ contact.nickname }}</div>
                 <div class="session-last-msg">项目进度如何？</div>
               </div>
+              <div class="unread-count">1</div>
             </div>
           </div>
         </div>
@@ -281,7 +276,9 @@ const handlePasswordChange = async () => {
       <!-- 右侧信息栏 -->
       <el-aside width="280px" class="info-aside">
         <div class="group-info">
-          <div class="group-avatar">技</div>
+          <div class="group-avatar">
+            <img src="https://picsum.photos/id/65/200/200" class="el-avatar el-avatar--circle">
+          </div>
           <div class="group-name">
             技术讨论群
             <div class="group-desc">用于技术交流和问题讨论</div>
@@ -449,10 +446,6 @@ const handlePasswordChange = async () => {
 }
 
 .session-item:hover {
-  background-color: #f8f9fa;
-}
-
-.session-item.active {
   background-color: #e6f3ff;
 }
 
@@ -616,9 +609,8 @@ const handlePasswordChange = async () => {
 }
 
 .group-avatar {
-  width: 48px;
-  height: 48px;
-  background-color: #f5f7fa;
+  width: 50px;
+  height: 50px;
   border-radius: 50%;
   display: flex;
   align-items: center;
