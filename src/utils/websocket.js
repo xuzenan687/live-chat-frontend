@@ -3,11 +3,12 @@ import { defineStore } from 'pinia';
 import { useChatStore } from '@/stores/chat'; // 导入另一个 Store
 import { ref, computed, onBeforeUnmount } from 'vue';
 
+
 export const useWebSocketStore = defineStore('websocket', () => {
   // 依赖其他 Store（函数式编程：依赖注入）
   const chatStore = useChatStore();
   // 选中的联系人
-const selectedContact = ref(null);
+  const selectedContact = ref(null);
   // 状态管理（使用函数式编程思想：不可变数据 + 纯函数）
   const onlineUserList = ref([]);        // 在线用户列表
   const onlineCount =ref(0);           // 在线人数
@@ -149,7 +150,6 @@ const selectedContact = ref(null);
 
   // 生命周期管理（使用 Vue 组合式 API 的副作用钩子）
   onBeforeUnmount(() => {
-    
     closeWebSocket(); // 组件卸载时清理资源（纯函数调用）
   });
 
@@ -160,6 +160,12 @@ const selectedContact = ref(null);
   const unreadCount = computed(() => 
     messages.value.filter(msg => !msg.read).length
   );
+
+  const selectContact = (contact) => {
+    console.log('选择联系人：', contact)
+    selectedContact.value = contact
+    console.log('选中联系人：', selectedContact.value)
+  }
 
   // 返回 store 接口（函数式编程：明确暴露接口）
   return {
@@ -173,6 +179,7 @@ const selectedContact = ref(null);
     seedMessage,
     closeWebSocket,
     onlineCount,
-    selectedContact
+    selectedContact,
+    selectContact
   };
 });

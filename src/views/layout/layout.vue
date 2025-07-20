@@ -12,8 +12,6 @@ const websocket = useWebSocketStore();
 const chatStore = useChatStore();
 const router = useRouter();
 const returnMain = () => router.push({path:'/index'})
-const returnP2pchat = () => router.push({path:'/p2pchat'})
-
 //退出登录
 async function  logout (){
   try{
@@ -35,8 +33,6 @@ onMounted(() => {
   }
   console.log("获取好友列表");
   chatStore.getFriends();
-  console.log("初始化websocket");
-  websocket.initWebSocket(chatStore.currentUser.id);
 })
 
 
@@ -132,11 +128,11 @@ const handlePasswordChange = async () => {
     }
   }
 }
-const selectContact = (contact) => {
-  websocket.selectedContact = contact
-  console.log('选中联系人：', WebSocket.selectedContact)
-  returnP2pchat()
+const selectContact=(contact)=>{
+  websocket.selectContact(contact);
+  router.push('/p2pchat');
 }
+
 </script>
 <template>
   <div class="chat-app-container">

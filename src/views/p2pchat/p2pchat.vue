@@ -2,12 +2,16 @@
 import defaultAvatar from '@/assets/default-avatar.jpg'
 import { ref, onMounted ,nextTick ,watch ,computed } from 'vue'
 import { useChatStore } from '@/stores/chat';
+import { useRouter } from 'vue-router'
 import { useWebSocketStore } from '@/utils/websocket.js'
 
 const chatStore = useChatStore();
 const websocket = useWebSocketStore();
+const router = useRouter();
 
-
+if(!websocket.selectedContact){
+    router.push('/');
+}
 async function handleSeed() {
   console.log('p2pchat handleSeed:', message.value);
   if(message.value.trim() === ''){  return; }

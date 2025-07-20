@@ -67,6 +67,6 @@ export const useChatStore = defineStore('chat', () => {
     errorMessage,
     filteredContacts,
     getFriends,
-    deletePerson,
+    deletePerson
   }
 });
