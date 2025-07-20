@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia';
 import { queryAll } from '@/api/index';
 import { Friendslist,deleteFriend } from '@/api/friends';
+import { update } from '@/api/index';
 import { ref } from 'vue';
 import { ElMessage } from 'element-plus'
 
@@ -30,7 +31,6 @@ export const useChatStore = defineStore('chat', () => {
   const getFriends = async () => {
     errorMessage.value = ''; //清空错误信息
     try {
-      console.log("当前用户id:",currentUser.value.id);
       const res = await Friendslist(currentUser.value.id);
       console.log(res);
       if (res.code === 200) {
@@ -59,6 +59,17 @@ export const useChatStore = defineStore('chat', () => {
       ElMessage.error('删除失败')
     }
   }
+  const updateHistory = async(userId, friendId) =>{
+    try{
+    const res = await update(userId, friendId);
+    if(res.code === 200){
+      console.log('更新成功')
+    }else{
+    }
+    }catch(err){
+      console.log(err)
+    }
+  }
 
   return {
     history,
@@ -67,6 +78,7 @@ export const useChatStore = defineStore('chat', () => {
     errorMessage,
     filteredContacts,
     getFriends,
-    deletePerson
+    deletePerson,
+    updateHistory
   }
 });

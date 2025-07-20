@@ -1,5 +1,5 @@
 <script setup>
-import { ref } from 'vue'
+import { ref , onScopeDispose} from 'vue'
 import { useRouter } from 'vue-router'
 import { loginApi } from '@/api/login'
 import { ElMessage } from 'element-plus'
@@ -29,6 +29,10 @@ const handleLogin = async () => {
       ElMessage.error("登陆失败"+error)
   }
 }
+onScopeDispose(() => {
+  //刷新页面
+  window.location.reload()
+})
 </script>
 <template>
   <div class="login-container">
