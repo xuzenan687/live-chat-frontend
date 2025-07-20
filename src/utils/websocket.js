@@ -114,7 +114,7 @@ export const useWebSocketStore = defineStore('websocket', () => {
 
   // 发送消息（纯函数：只负责发送，不处理状态）
   const seedMessage = (dataTpye,message) => {
-    if (websocket && websocket.readyState === WebSocket.OPEN && message.receiverId === 0) {
+    if (websocket && websocket.readyState === WebSocket.OPEN) {
       const data = {
         type: dataTpye,
         content: message
@@ -139,6 +139,7 @@ export const useWebSocketStore = defineStore('websocket', () => {
     // 关闭连接（副作用操作）
     if (websocket) {
       websocket.onclose = null; // 防止重连回调
+      console.log('WebSocket 关闭连接');
       websocket.close();
       websocket = null;
     }

@@ -78,7 +78,7 @@ function formatTime(timeStr) {
     >
       <div class="message-wrapper" :class="{ 'own-message': msg.senderId === chatStore.currentUser.id }">
         <div class="avatar">
-          <img :src="msg.avatar || defaultAvatar">
+          <el-avatar :src="msg.avatar || defaultAvatar" :size="36"/>
         </div>
         <div class="message-content">
           <div class="nickname">{{ msg.nickname }}</div>
