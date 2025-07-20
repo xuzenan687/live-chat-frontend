@@ -135,6 +135,7 @@ const handleRegister = () => {
             <img v-if="registerForm.avatar" :src="registerForm.avatar" class="avatar" />
             <el-icon v-else class="avatar-uploader-icon"><Plus /></el-icon>
           </el-upload>
+          <div>文件大小不超过2MB(延迟有1~2秒)</div>
         </el-form-item>
       </el-form>
         <el-form-item>

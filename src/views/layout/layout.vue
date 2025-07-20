@@ -5,6 +5,7 @@ import { useChatStore } from '@/stores/chat';
 import { useWebSocketStore } from '@/utils/websocket.js'
 import { modifyPassword,logoutApi} from '@/api/login.js'
 import { onMounted, reactive, ref } from 'vue'
+import { updateProfile } from '@/api/index.js'
 import { ElMessage } from 'element-plus';
 
 
@@ -38,9 +39,16 @@ onMounted(() => {
 
 // 对话框控制
 const showPasswordDialog = ref(false)
+const showImformationDialog = ref(false)
 
 // 表单引用和数据
 const formRef = ref(null)
+const profileForm = ref(null)
+const profileFormData= reactive({
+  id: chatStore.currentUser.id,
+  nickname: chatStore.currentUser.nickname,
+  avatar: chatStore.currentUser.avatar
+})
 const formData = reactive({
   id: chatStore.currentUser.id,
   oldPassword: '',
@@ -80,15 +88,30 @@ const rules = reactive({
     }
   ]
 })
+// 表单验证规则
+const profilerules = reactive({
+  nickname: [
+    { required: true, message: '请输入昵称', trigger: 'blur' },
+    { min: 1, max: 20, message: '长度在 1 到 20 个字符', trigger: 'blur' }
+  ]
+});
 //关闭表单
-const closeForm = () => {
+const closePasswordDialogForm = () => {
   showPasswordDialog.value = false
   //重置表单的校验规则-提示信息
   if (formRef.value){
     formRef.value.resetFields();
   }
+  
 }
 
+// 关闭资料表单
+const closeProfileForm = () => {
+  showImformationDialog.value = false
+  if(profileForm.value){
+    profileForm.value.resetFields();
+  }
+}
 // 提交表单
 const submitForm = () => {
   formRef.value.validate(valid => {
@@ -100,7 +123,31 @@ const submitForm = () => {
     }
   })
 }
-
+const handleProfileSubmit = async () =>{
+  try{
+    console.log("昵称和头像:",profileFormData)
+    const res = await updateProfile(profileFormData);
+    if(res.code === 200){
+      ElMessage.success('资料修改成功')
+      // 关闭对话框
+      showImformationDialog.value = false
+      // 更新用户信息
+      console.log("昵称和头像:",profileFormData)
+      chatStore.currentUser.nickname = profileFormData.nickname;
+      chatStore.currentUser.avatar = profileFormData.avatar;
+      console.log("昵称和头像:",chatStore.currentUser.nickname,chatStore.currentUser.avatar)
+      localStorage.setItem('user',JSON.stringify(chatStore.currentUser));
+      // 重置表单
+      if (profileForm.value){
+        profileForm.value.resetFields();
+      }
+    }else{
+      showNotification('失败', '资料修改失败，请稍后重试', 'error')
+    }
+  }catch(error){
+    console.log(error);
+  }
+}
 // 处理密码修改逻辑
 const handlePasswordChange = async () => {
   try {
@@ -128,10 +175,32 @@ const handlePasswordChange = async () => {
     }
   }
 }
+// 处理头像上传
+const beforeAvatarUpload = (file) => {
+  const isJpgOrPng = file.type === 'image/jpeg' || file.type === 'image/png';
+  if (!isJpgOrPng) {
+    ElMessage.error('请上传JPG/PNG格式的图片');
+    return false;
+  }
+  const isLt2M = file.size / 1024 / 1024 < 2;
+  if (!isLt2M) {
+    ElMessage.error('图片大小不能超过2MB');
+    return false;
+  }
+  return true;
+};
+// 头像上传
+const handleAvatarSuccess = (response) => {
+  profileFormData.avatar = response.data;
+};
 const selectContact=(contact)=>{
   websocket.selectContact(contact);
+  console.log("发送者和接收者id：",chatStore.currentUser.id,contact.id)
+  chatStore.updateHistory(chatStore.currentUser.id,contact.id);
   router.push('/p2pchat');
 }
+
+
 
 </script>
 <template>
@@ -160,7 +229,7 @@ const selectContact=(contact)=>{
               </span>
               <template #dropdown>
                 <el-dropdown-menu>
-                  <el-dropdown-item><el-icon><EditPen /></el-icon>修改资料</el-dropdown-item>
+                  <el-dropdown-item @click="showImformationDialog = true"><el-icon><EditPen /></el-icon>修改资料</el-dropdown-item>
                   <el-dropdown-item divided @click="showPasswordDialog = true"><el-icon><Edit /></el-icon>修改密码</el-dropdown-item>
                   <el-dropdown-item divided @click="logout"><el-icon><SwitchButton /></el-icon>退出登录</el-dropdown-item>
                 </el-dropdown-menu>
@@ -170,6 +239,41 @@ const selectContact=(contact)=>{
       </el-menu>
         
     </el-header>
+
+    <!-- 修改资料对话框 -->
+    <el-dialog
+      title="修改资料"
+      v-model="showImformationDialog" 
+      width="450px"
+      :close-on-click-modal="false"
+    ><!-- 基本信息 -->
+      <el-form ref="profileForm" :model="profileFormData" :rules="profilerules" label-width="80px" class="profile-form">
+        
+        <el-form-item label="昵称" prop="nickname">
+          <el-input v-model="profileFormData.nickname" placeholder="请输入您的昵称" clearable />
+        </el-form-item>
+         
+        <el-form-item label="头像" prop="avatar">
+          <el-upload
+            class="avatar-uploader"
+            action="/api/uploadavatar687"
+            :show-file-list="false"
+            :on-success="handleAvatarSuccess"
+            :before-upload="beforeAvatarUpload">
+            <img v-if="profileFormData.avatar" :src="profileFormData.avatar" class="avatar" />
+            <el-icon v-else class="avatar-uploader-icon"><Plus /></el-icon>
+            
+          </el-upload>
+          <div>文件大小不超过2MB(延迟有1~2秒)</div>
+
+        </el-form-item>
+      </el-form>
+      <div class="dialog-footer">
+        <el-button @click="closeProfileForm">取消</el-button>
+        <el-button type="primary" @click="handleProfileSubmit">确认修改</el-button>
+      </div>
+    </el-dialog>
+
 
     <!-- 修改密码对话框 -->
     <el-dialog 
@@ -217,7 +321,7 @@ const selectContact=(contact)=>{
     </el-form>
 
     <div class="dialog-footer">
-      <el-button @click="closeForm">取消</el-button>
+      <el-button @click="closePasswordDialogForm">取消</el-button>
       <el-button type="primary" @click="submitForm">确认修改</el-button>
     </div>
     </el-dialog>
@@ -256,9 +360,8 @@ const selectContact=(contact)=>{
               </div>
               <div class="session-info">
                 <div class="session-name">{{ contact.nickname }}</div>
-                <div class="session-last-msg">项目进度如何？</div>
               </div>
-              <div class="unread-count">1</div>
+              <div class="unread-count " v-if="chatStore.getUnreadCount(contact.id) > 0">{{ chatStore.getUnreadCount(contact.id) }}</div>
             </div>
           </div>
         </div>
@@ -319,6 +422,18 @@ const selectContact=(contact)=>{
 </template>
 
 <style scoped>
+.avatar-uploader .el-upload {
+  border: 1px solid #d9d9d9;
+  border-radius: 50%;
+  cursor: pointer;
+  position: relative;
+  overflow: hidden;
+  width: 120px;
+  height: 120px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
 .el-dropdown-link{
   color: #ffffff;
   font-size: 16px;

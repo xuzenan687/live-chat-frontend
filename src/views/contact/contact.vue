@@ -113,7 +113,6 @@ const offlineContacts = computed(() =>
 const selectContact = (contact) => {
   websocket.selectedContact = contact
   ElMessage.success('已选中联系人：' + contact.nickname)
-  console.log('选中联系人：', WebSocket.selectedContact)
 }
 //删除相关
 const showDeleteConfirm = (id) => {
@@ -346,7 +345,7 @@ function formatTime(timeStr) {
       <el-form  label-width="80px" class="remark-form">
         <el-form-item label="备注名" prop="remark">
           <el-input v-model="remark" placeholder="请输入备注名（选填）"></el-input>
-          <div class="remark-hint">提示：不填则显示原昵称</div>
+          <div class="remark-hint">提示：由于作者不想再改数据库了，此功能有BUG，请谅解</div>
         </el-form-item>
       </el-form>
       <template #footer>
