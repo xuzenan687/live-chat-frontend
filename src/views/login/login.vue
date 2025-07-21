@@ -26,7 +26,7 @@ const handleLogin = async () => {
     }
   } catch (error) {
     // 登录失败
-      ElMessage.error("登陆失败"+error)
+      ElMessage.error("密码错误"+error)
   }
 }
 onScopeDispose(() => {
