@@ -1,5 +1,6 @@
 <script setup>
 import defaultAvatar from '@/assets/default-avatar.jpg'
+import Avatar from '@/assets/1.png'
 import { useRouter } from 'vue-router'
 import { useChatStore } from '@/stores/chat';
 import { useWebSocketStore } from '@/utils/websocket.js'
@@ -28,11 +29,9 @@ async function  logout (){
   }
 }
 onMounted(() => {
-  console.log(chatStore.currentUser);
   if(chatStore.currentUser.id === null){
     router.push({path:'/login'});
   }
-  console.log("获取好友列表");
   chatStore.getFriends();
 })
 
@@ -92,7 +91,7 @@ const rules = reactive({
 const profilerules = reactive({
   nickname: [
     { required: true, message: '请输入昵称', trigger: 'blur' },
-    { min: 1, max: 20, message: '长度在 1 到 20 个字符', trigger: 'blur' }
+    { min: 2, max: 20, message: '长度在 2 到 20 个字符', trigger: 'blur' }
   ]
 });
 //关闭表单
@@ -123,24 +122,31 @@ const submitForm = () => {
     }
   })
 }
+// 提交资料表单
+const submitProfileForm = () => {
+  profileForm.value.validate(valid => {
+    if (valid) {
+      handleProfileSubmit()
+    } else {
+      ElMessage.error('请检查输入的格式是否正确')
+      return false
+    }
+  })
+}
+// 处理资料修改逻辑
 const handleProfileSubmit = async () =>{
   try{
-    console.log("昵称和头像:",profileFormData)
     const res = await updateProfile(profileFormData);
     if(res.code === 200){
       ElMessage.success('资料修改成功')
       // 关闭对话框
       showImformationDialog.value = false
       // 更新用户信息
-      console.log("昵称和头像:",profileFormData)
       chatStore.currentUser.nickname = profileFormData.nickname;
       chatStore.currentUser.avatar = profileFormData.avatar;
-      console.log("昵称和头像:",chatStore.currentUser.nickname,chatStore.currentUser.avatar)
       localStorage.setItem('user',JSON.stringify(chatStore.currentUser));
       // 重置表单
-      if (profileForm.value){
-        profileForm.value.resetFields();
-      }
+      profileForm.value.resetFields();
     }else{
       showNotification('失败', '资料修改失败，请稍后重试', 'error')
     }
@@ -161,7 +167,6 @@ const handlePasswordChange = async () => {
       if (formRef.value){
       formRef.value.resetFields();
       }
-      console.log("退出登录");
       // 退出登录
       logout();
     }else{
@@ -195,7 +200,6 @@ const handleAvatarSuccess = (response) => {
 };
 const selectContact=(contact)=>{
   websocket.selectContact(contact);
-  console.log("发送者和接收者id：",chatStore.currentUser.id,contact.id)
   chatStore.updateHistory(chatStore.currentUser.id,contact.id);
   router.push('/p2pchat');
 }
@@ -219,7 +223,7 @@ const selectContact=(contact)=>{
         <el-menu-item index="/index"><el-icon><House /></el-icon> 首页</el-menu-item>
         <el-menu-item index="/contact"><el-icon><Phone /></el-icon> 联系人</el-menu-item>
         <div class="user-info" id="userInfo">
-          <div class="avatar">
+          <div class="avatar" @click="showImformationDialog = true">
             <el-avatar :size="40" :src="chatStore.currentUser.avatar || defaultAvatar" />
           </div>
           <div class="nickname">{{ chatStore.currentUser.nickname }}</div>
@@ -248,7 +252,9 @@ const selectContact=(contact)=>{
       :close-on-click-modal="false"
     ><!-- 基本信息 -->
       <el-form ref="profileForm" :model="profileFormData" :rules="profilerules" label-width="80px" class="profile-form">
-        
+        <el-form-item label="用户名" prop="username">
+          {{ chatStore.currentUser.username }}(不可修改)
+        </el-form-item>
         <el-form-item label="昵称" prop="nickname">
           <el-input v-model="profileFormData.nickname" placeholder="请输入您的昵称" clearable />
         </el-form-item>
@@ -270,7 +276,7 @@ const selectContact=(contact)=>{
       </el-form>
       <div class="dialog-footer">
         <el-button @click="closeProfileForm">取消</el-button>
-        <el-button type="primary" @click="handleProfileSubmit">确认修改</el-button>
+        <el-button type="primary" @click="submitProfileForm">确认修改</el-button>
       </div>
     </el-dialog>
 
@@ -344,7 +350,7 @@ const selectContact=(contact)=>{
             <div class="group-title">活跃</div>
             <div class="session-item active" @click="returnMain">
               <div class="contact-avatar">
-                <img src="https://picsum.photos/id/65/200/200" alt="技术讨论群头像" class="el-avatar el-avatar--circle">
+                <img :src="Avatar" alt="技术讨论群头像" class="el-avatar el-avatar--circle">
               </div>
               <div class="session-info">
                 <div class="session-name">技术讨论群</div>
@@ -376,7 +382,7 @@ const selectContact=(contact)=>{
       <el-aside width="280px" class="info-aside">
         <div class="group-info">
           <div class="group-avatar">
-            <img src="https://picsum.photos/id/65/200/200" class="el-avatar el-avatar--circle">
+            <img :src="Avatar" class="el-avatar el-avatar--circle">
           </div>
           <div class="group-name">
             技术讨论群

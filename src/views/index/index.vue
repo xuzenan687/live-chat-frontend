@@ -16,10 +16,7 @@ const scrollToBottom = async () => {
   await nextTick(); 
   setTimeout(() => {
     if (chatScrollbar.value) {
-      console.log(chatScrollbar.value.scrollHeight);
-    console.log(chatScrollbar.value.scrollTop);
     chatScrollbar.value.scrollTop = chatScrollbar.value.scrollHeight;
-    console.log(chatScrollbar.value.scrollTop);
     }
   }, 500); // 延迟 1 秒
 };
@@ -50,7 +47,6 @@ function formatTime(timeStr) {
 }
 
 async function handleSeed() {
-  console.log('seed:', message.value);
   if(message.value.trim() === ''){  return; }
   websocket.seedMessage('group',{
     senderId: chatStore.currentUser.id,

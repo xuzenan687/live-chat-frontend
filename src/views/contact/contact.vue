@@ -5,6 +5,8 @@ import { addFriends,lookNewFriend,newFriends,removeFriends } from '@/api/friends
 import { useChatStore } from '@/stores/chat'
 import { useWebSocketStore } from '@/utils/websocket.js'
 import { ElMessage } from 'element-plus'
+import { useRouter } from 'vue-router'
+const router = useRouter()
 const chatStore = useChatStore()
 const websocket = useWebSocketStore()
 
@@ -20,7 +22,6 @@ const newContactusername = ref('')// 待添加的联系人
 // 添加联系人
 const addContact = async() => {
   try{
-    console.log(chatStore.currentUser.id,newContactusername.value)
     const res = await addFriends(chatStore.currentUser.id,newContactusername.value)
     if(res.code === 200){
       ElMessage.success('好友请求发送成功')
@@ -53,9 +54,7 @@ const newFriendList = ref([])//新朋友列表
 //查看新朋友列表
 const lookupNewFriend = async () =>{
   try{
-    console.log(chatStore.currentUser.id);
     const res = await lookNewFriend(chatStore.currentUser.id);
-    console.log(res);
     if(res.code === 200){
       newFriendList.value = res.data;
       showNewFriendDialog.value = true;
@@ -69,7 +68,6 @@ const lookupNewFriend = async () =>{
 //同意添加好友
 const handleAgree = async (friendId) => {
   try{
-    console.log(chatStore.currentUser.id, friendId);
     const res = await newFriends(chatStore.currentUser.id, friendId)
     if(res.code === 200){
       ElMessage.success("添加成功")
@@ -77,7 +75,6 @@ const handleAgree = async (friendId) => {
       showNewFriendDialog.value = false
     }
   }catch(err){
-    console.log(err)
     ElMessage.error('好友请求发送失败')
   }
 }
@@ -90,7 +87,6 @@ const handleReject = async (friendId) => {
       showNewFriendDialog.value = false
     }
   }catch(err){
-    console.log(err)
     ElMessage.error('好友请求发送失败')
   }
 }
@@ -112,7 +108,11 @@ const offlineContacts = computed(() =>
 // 选择联系人
 const selectContact = (contact) => {
   websocket.selectedContact = contact
-  ElMessage.success('已选中联系人：' + contact.nickname)
+}
+const enterChat = (contact) =>{
+  websocket.selectContact(contact);
+  chatStore.updateHistory(chatStore.currentUser.id,contact.id);
+  router.push('/p2pchat');
 }
 //删除相关
 const showDeleteConfirm = (id) => {
@@ -121,7 +121,6 @@ const showDeleteConfirm = (id) => {
 }
 // 确认删除
 const confirmDelete = () => {
-  console.log('确认删除：',chatStore.currentUser.id, deleteId.value)
   chatStore.deletePerson(chatStore.currentUser.id, deleteId.value);
   showDeleteDialog.value = false
 }
@@ -241,6 +240,7 @@ function formatTime(timeStr) {
             :key="contact.id"
             class="contact-item"
             @click="selectContact(contact)"
+            @dblclick="enterChat(contact)"
             :class="{ 'selected': selectedContact?.id === contact.id }"
           >
             <div class="avatar-wrapper">
@@ -290,6 +290,7 @@ function formatTime(timeStr) {
             :key="contact.id"
             class="contact-item"
             @click="selectContact(contact)"
+            @dblclick="enterChat(contact)"
             :class="{ 'selected': selectedContact?.id === contact.id }"
           >
             <div class="avatar-wrapper">
@@ -330,8 +331,8 @@ function formatTime(timeStr) {
     <!-- 添加联系人弹窗 -->
     <el-dialog v-model="showAddDialog" title="添加联系人" width="350px" class="custom-dialog">
       <el-form :model="newContactusername" label-width="80px" class="add-form">
-        <el-form-item label="用户id" prop="username" :rules="[{ required: true, message: '请输入用户id', trigger: 'blur' }]">
-          <el-input v-model="newContactusername" placeholder="请输入用户id"></el-input>
+        <el-form-item label="用户名" prop="username" :rules="[{ required: true, message: '请输入用户名', trigger: 'blur' }]">
+          <el-input v-model="newContactusername" placeholder="请输入用户名"></el-input>
         </el-form-item>
       </el-form>
       <template #footer>

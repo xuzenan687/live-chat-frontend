@@ -13,7 +13,6 @@ if(!websocket.selectedContact){
     router.push('/');
 }
 async function handleSeed() {
-  console.log('p2pchat handleSeed:', message.value);
   if(message.value.trim() === ''){  return; }
   websocket.seedMessage('p2pchat',{
     senderId: chatStore.currentUser.id,
@@ -35,10 +34,7 @@ const scrollToBottom = async () => {
   await nextTick(); 
   setTimeout(() => {
     if (chatScrollbar.value) {
-      console.log(chatScrollbar.value.scrollHeight);
-    console.log(chatScrollbar.value.scrollTop);
     chatScrollbar.value.scrollTop = chatScrollbar.value.scrollHeight;
-    console.log(chatScrollbar.value.scrollTop);
     }
   }, 500); // 延迟 1 秒
 };

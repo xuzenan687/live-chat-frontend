@@ -17,7 +17,6 @@ export const useChatStore = defineStore('chat', () => {
     try {
       const res = await queryAll();
       if (res.code === 200) {
-        console.log('历史消息请求成功:', res.data);
         history.value = res.data;
       } else {
         errorMessage.value = res.message || '请求失败';
@@ -32,9 +31,7 @@ export const useChatStore = defineStore('chat', () => {
     errorMessage.value = ''; //清空错误信息
     try {
       const res = await Friendslist(currentUser.value.id);
-      console.log(res);
       if (res.code === 200) {
-        console.log('好友列表:',res);
         filteredContacts.value = res.data;
       } else {
         errorMessage.value = res.message || '请求失败';
@@ -55,20 +52,16 @@ export const useChatStore = defineStore('chat', () => {
       ElMessage.error('删除失败')
     }
     }catch(err){
-      console.log(err)
       ElMessage.error('删除失败')
     }
   }
   const getUnreadCount =  (friendId) => {
-    console.log("发送者id：", friendId)
     let count = 0
     for(let i = 0; i < history.value.length; i++){
       if(history.value[i].senderId === friendId && history.value[i].receiverId === currentUser.value.id && history.value[i].readStatus === 0){
-        console.log("未读消息：", history.value[i])
         count++
       }
     }
-    console.log("count:",count);
     return count
   }
   const updateHistory = async(userId, friendId) =>{

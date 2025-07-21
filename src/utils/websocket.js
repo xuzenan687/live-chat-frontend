@@ -53,22 +53,18 @@ export const useWebSocketStore = defineStore('websocket', () => {
       // 消息处理（使用函数式过滤和不可变数据原则）
       websocket.onmessage = (event) => {
         try {
-          console.log('WebSocket 收到消息', event.data);
+          console.log('WebSocket 收到消息');
           const data = JSON.parse(event.data);
           // 消息分类处理（函数式分支逻辑）
           if (data.type === 'group' || data.type === 'p2pchat') {
             // 使用数组过滤实现消息去重（纯函数操作）
-            console.log('收到群聊/私聊消息', data.content);
             // 直接添加到历史消息数组（不可变更新）
-            console.log('收到新消息', data.content);
             chatStore.history = [...chatStore.history, data.content];
           } 
           else if (data.type === 'onlineUsers') {
-            console.log('收到在线用户列表', data.content);
             // 直接替换在线用户列表（纯函数更新）
             onlineUserList.value = data.content;
           }else if(data.type === 'onlineCount'){
-            console.log('收到在线人数', data.content);
             // 直接更新在线人数（纯函数更新）
             onlineCount.value = data.content;
           }
@@ -119,7 +115,6 @@ export const useWebSocketStore = defineStore('websocket', () => {
         type: dataTpye,
         content: message
       };
-      console.log('WebSocket 发送消息类型', dataTpye);
       websocket.send(JSON.stringify(data)); 
       return true; // 返回操作结果（函数式编程）
     } else {
@@ -163,9 +158,7 @@ export const useWebSocketStore = defineStore('websocket', () => {
   );
 
   const selectContact = (contact) => {
-    console.log('选择联系人：', contact)
     selectedContact.value = contact
-    console.log('选中联系人：', selectedContact.value)
   }
 
   // 返回 store 接口（函数式编程：明确暴露接口）

@@ -68,11 +68,9 @@ const beforeAvatarUpload = (file) => {
 const handleRegister = () => {
   formRef.value.validate(async (valid) => {
     if (valid) {
-      console.log('注册表单提交:', registerForm);
       // 调用注册接口
       const result = await registerApi(registerForm);
       if (result.code === 200) {
-        console.log('注册成功:', result);
         ElMessage.success('注册成功，即将前往登录页面');
         router.push('/login');
       } else {
