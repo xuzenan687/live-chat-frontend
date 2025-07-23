@@ -42,7 +42,7 @@ export const useWebSocketStore = defineStore('websocket', () => {
     
     try {
       // 创建新连接
-      websocket = new WebSocket(`ws://localhost:8080/ws/${userId}`);
+      websocket = new WebSocket(`ws://47.96.247.155:8080/ws/${userId}`);
       
       // 事件处理函数（函数式编程：将行为封装为独立函数）
       websocket.onopen = () => {
